@@ -55,10 +55,10 @@ class OtpPasswordResetTest extends TestCase
 
         $this->post(route('password.email'), ['email' => 'user@test.com']);
         $otp = PasswordResetOtp::where('email', 'user@test.com')->first();
+        $code = Notification::sent($user, PasswordResetOtpNotification::class)->first()->otp;
+        $this->post(route('password.confirm.otp'), ['email' => $user->email, 'otp' => $code]);
 
         $response = $this->post(route('password.store.otp'), [
-            'email' => 'user@test.com',
-            'otp' => $otp->otp,
             'password' => 'NewPassword123!',
             'password_confirmation' => 'NewPassword123!',
         ]);
@@ -72,7 +72,7 @@ class OtpPasswordResetTest extends TestCase
     {
         $user = User::factory()->create(['email' => 'user@test.com']);
 
-        $response = $this->post(route('password.store.otp'), [
+        $response = $this->post(route('password.confirm.otp'), [
             'email' => 'user@test.com',
             'otp' => '999999',
             'password' => 'new-password-123',
@@ -87,11 +87,11 @@ class OtpPasswordResetTest extends TestCase
         $user = User::factory()->create(['email' => 'user@test.com']);
         PasswordResetOtp::create([
             'email' => 'user@test.com',
-            'otp' => '123456',
+            'otp' => hash_hmac('sha256', '123456', config('app.key')),
             'expires_at' => now()->subMinute(),
         ]);
 
-        $response = $this->post(route('password.store.otp'), [
+        $response = $this->post(route('password.confirm.otp'), [
             'email' => 'user@test.com',
             'otp' => '123456',
             'password' => 'new-password-123',

@@ -5,8 +5,8 @@ import TextInput from '@/Components/TextInput';
 import AuthLayout from '@/Layouts/AuthLayout';
 import { Head, useForm } from '@inertiajs/react';
 
-export default function ResetPasswordOtp({ email, otp }) {
-    const { data, setData, post, processing, errors } = useForm({ email: email || '', otp: otp || '', password: '', password_confirmation: '' });
+export default function ResetPasswordOtp() {
+    const { data, setData, post, processing, errors } = useForm({ password: '', password_confirmation: '' });
     const submit = (e) => { e.preventDefault(); post(route('password.store.otp')); };
 
     return (

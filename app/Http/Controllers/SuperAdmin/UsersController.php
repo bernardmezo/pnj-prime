@@ -46,6 +46,11 @@ class UsersController extends Controller
                 $meta[$field] = $data[$field];
             }
         }
+        if ($user->role !== 'customer') {
+            unset($meta['internal_customer']);
+        } elseif (array_key_exists('internal_customer', $data)) {
+            $meta['internal_customer'] = (bool) $data['internal_customer'];
+        }
         $user->meta = $meta ?: null;
         $user->save();
     }
@@ -62,6 +67,7 @@ class UsersController extends Controller
                 'email' => $u->email,
                 'role' => $u->role,
                 'status' => $u->is_active ? 'Aktif' : 'Nonaktif',
+                'internal_customer' => $u->role === 'customer' && ($u->meta['internal_customer'] ?? false) === true,
                 ...$u->only(self::PROFILE_FIELDS),
                 ...collect($u->meta ?? [])->only(self::META_FIELDS)->all(),
             ]);
@@ -80,6 +86,7 @@ class UsersController extends Controller
             'phone' => ['nullable', new IndonesianPhone()],
             'institution' => 'nullable|string|max:255',
             'user_type' => 'nullable|string|max:64',
+            'internal_customer' => 'sometimes|boolean',
             'nik_npwp' => ['nullable', 'string', 'max:32', new NumericOnly()],
             'nip' => ['nullable', 'string', 'max:30', new NumericOnly()],
             'jurusan' => 'nullable|string|max:100',
@@ -122,6 +129,7 @@ class UsersController extends Controller
             'phone' => ['nullable', new IndonesianPhone()],
             'institution' => 'nullable|string|max:255',
             'user_type' => 'nullable|string|max:64',
+            'internal_customer' => 'sometimes|boolean',
             'nik_npwp' => ['nullable', 'string', 'max:32', new NumericOnly()],
             'nip' => ['nullable', 'string', 'max:30', new NumericOnly()],
             'jurusan' => 'nullable|string|max:100',

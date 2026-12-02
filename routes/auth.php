@@ -27,13 +27,13 @@ Route::middleware('guest')->group(function () {
         ->name('password.request');
 
     Route::post('forgot-password', [OtpPasswordResetController::class, 'store'])
-        ->name('password.email');
+        ->middleware('throttle:otp-request')->name('password.email');
 
     Route::get('verify-otp', [OtpPasswordResetController::class, 'verify'])
         ->name('password.verify.otp');
 
     Route::post('verify-otp', [OtpPasswordResetController::class, 'confirmOtp'])
-        ->name('password.confirm.otp');
+        ->middleware('throttle:otp-verify')->name('password.confirm.otp');
 
     Route::get('reset-password-otp', [OtpPasswordResetController::class, 'reset'])
         ->name('password.reset.otp');

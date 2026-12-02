@@ -28,7 +28,7 @@ const CUSTOMER_FIELDS = {
     'Perguruan tinggi/lembaga lain': ['institution'],
 };
 const USER_TYPES = ['Masyarakat umum', 'Industri/Perusahaan', 'Mitra kerja sama', 'Perguruan tinggi/lembaga lain'];
-const EMPTY = { name: '', email: '', password: '', role: 'customer', pengelola_variant: 'admin_p3m', active: true, user_type: '', ...Object.fromEntries(Object.keys(PROFILE_LABELS).map((field) => [field, ''])) };
+const EMPTY = { name: '', email: '', password: '', role: 'customer', pengelola_variant: 'admin_p3m', active: true, user_type: '', internal_customer: false, ...Object.fromEntries(Object.keys(PROFILE_LABELS).map((field) => [field, ''])) };
 
 export default function UsersIndex({ auth, users = [] }) {
     const rows = users;
@@ -50,6 +50,7 @@ export default function UsersIndex({ auth, users = [] }) {
             pengelola_variant: isPengelolaVariant || u.role === 'admin_pengelola' ? u.role : 'admin_p3m',
             active: u.status !== 'Nonaktif',
             user_type: u.user_type ?? '',
+            internal_customer: u.internal_customer === true,
             ...Object.fromEntries(Object.keys(PROFILE_LABELS).map((field) => [field, u[field] ?? ''])),
         });
     };
@@ -152,6 +153,12 @@ export default function UsersIndex({ auth, users = [] }) {
                             onChange={(v) => setData('user_type', v)}
                             options={[{ value: '', label: '— Tidak diisi —' }, ...(data.user_type && !USER_TYPES.includes(data.user_type) ? [{ value: data.user_type, label: data.user_type }] : []), ...USER_TYPES.map((t) => ({ value: t, label: t }))]}
                             error={errors.user_type}
+                        />}
+                        {data.role === 'customer' && <Switch
+                            checked={data.internal_customer}
+                            onChange={(v) => setData('internal_customer', v)}
+                            label="Customer internal PNJ"
+                            description="Tetapkan hanya setelah status sivitas diverifikasi oleh admin."
                         />}
                         {Object.entries(PROFILE_LABELS).filter(([field]) => {
                             if (field === 'phone') return true;

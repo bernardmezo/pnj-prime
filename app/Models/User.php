@@ -202,7 +202,7 @@ class User extends Authenticatable
         return $this->isStaff()
             || $this->account_origin === 'sso_pnj'
             || in_array($this->role, ['dosen_peneliti', 'mahasiswa'], true)
-            || str_ends_with(strtolower($this->email), '@pnj.ac.id');
+            || ($this->role === 'customer' && ($this->meta['internal_customer'] ?? false) === true);
     }
 
     public function isInternal(): bool

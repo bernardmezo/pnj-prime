@@ -42,6 +42,19 @@ class AppServiceProvider extends ServiceProvider
     {
         Vite::prefetch(concurrency: 3);
 
+        \Illuminate\Support\Facades\RateLimiter::for('otp-request', function (\Illuminate\Http\Request $request) {
+            return [
+                \Illuminate\Cache\RateLimiting\Limit::perMinute(5)->by('request-ip:'.$request->ip()),
+                \Illuminate\Cache\RateLimiting\Limit::perHour(5)->by('request-email:'.hash('sha256', strtolower((string) $request->input('email')))),
+            ];
+        });
+        \Illuminate\Support\Facades\RateLimiter::for('otp-verify', function (\Illuminate\Http\Request $request) {
+            return [
+                \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('verify-ip:'.$request->ip()),
+                \Illuminate\Cache\RateLimiting\Limit::perMinutes(10, 5)->by('verify-email:'.hash('sha256', strtolower((string) $request->input('email')))),
+            ];
+        });
+
         Route::pattern('pengajuan', '[0-9]+');
         Route::pattern('invoice', '[0-9]+');
         Route::pattern('proof', '[0-9]+');

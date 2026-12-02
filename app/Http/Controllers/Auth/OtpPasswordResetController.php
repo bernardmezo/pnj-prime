@@ -9,6 +9,7 @@ use App\Notifications\PasswordResetOtpNotification;
 use App\Rules\StrongPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -28,17 +29,23 @@ class OtpPasswordResetController extends Controller
     {
         $request->validate(['email' => 'required|email|exists:users,email']);
 
-        $user = User::where('email', $request->email)->first();
-        $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $request->session()->forget('password_reset_otp');
+        $user = User::where('email', $request->email)->firstOrFail();
+        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        // Composite transports can silently fall back to the log mailer, exposing the code.
+        $transport = config('mail.mailers.'.config('mail.default').'.transport');
+        abort_if(in_array($transport, ['log', 'failover', 'roundrobin'], true), 503);
 
-        PasswordResetOtp::where('email', $user->email)->whereNull('used_at')->delete();
-        PasswordResetOtp::create([
-            'email' => $user->email,
-            'otp' => $otp,
-            'expires_at' => now()->addMinutes(10),
-        ]);
+        DB::transaction(function () use ($user, $otp) {
+            PasswordResetOtp::where('email', $user->email)->whereNull('used_at')->delete();
+            PasswordResetOtp::create([
+                'email' => $user->email,
+                'otp' => hash_hmac('sha256', $otp, config('app.key')),
+                'expires_at' => now()->addMinutes(10),
+            ]);
+        });
 
-        Notification::send($user, new PasswordResetOtpNotification($otp));
+        Notification::sendNow($user, new PasswordResetOtpNotification($otp));
 
         return back()->with('status', 'otp-sent');
     }
@@ -53,59 +60,61 @@ class OtpPasswordResetController extends Controller
 
     public function confirmOtp(Request $request): RedirectResponse
     {
+        $request->session()->forget('password_reset_otp');
         $request->validate([
             'email' => 'required|email',
             'otp' => 'required|digits:6',
         ]);
 
         $record = PasswordResetOtp::where('email', $request->email)
-            ->where('otp', $request->otp)
+            ->where('otp', hash_hmac('sha256', $request->otp, config('app.key')))
             ->whereNull('used_at')
             ->where('expires_at', '>', now())
-            ->latest()
+            ->latest('id')
             ->first();
 
         if (! $record) {
             return back()->withErrors(['otp' => 'Kode OTP tidak valid atau sudah kadaluarsa.']);
         }
 
-        return redirect()->route('password.reset.otp', ['email' => $request->email, 'otp' => $request->otp]);
+        $request->session()->regenerate();
+        $request->session()->put('password_reset_otp', ['id' => $record->id, 'email' => $record->email]);
+
+        return redirect()->route('password.reset.otp');
     }
 
-    public function reset(Request $request): Response
+    public function reset(Request $request): Response|RedirectResponse
     {
-        return Inertia::render('Auth/ResetPasswordOtp', [
-            'email' => $request->email,
-            'otp' => $request->otp,
-        ]);
+        if (! $request->session()->has('password_reset_otp')) {
+            return redirect()->route('password.request');
+        }
+
+        return Inertia::render('Auth/ResetPasswordOtp');
     }
 
     public function update(Request $request): RedirectResponse
     {
-        $request->validate([
-            'email' => 'required|email',
-            'otp' => 'required|digits:6',
-            'password' => ['required', 'confirmed', new StrongPassword()],
-        ]);
-
-        $record = PasswordResetOtp::where('email', $request->email)
-            ->where('otp', $request->otp)
-            ->whereNull('used_at')
-            ->where('expires_at', '>', now())
-            ->latest()
-            ->first();
-
-        if (! $record) {
-            return back()->withErrors(['otp' => 'Kode OTP tidak valid atau sudah kadaluarsa.']);
+        $request->validate(['password' => ['required', 'confirmed', new StrongPassword()]]);
+        $grant = $request->session()->get('password_reset_otp');
+        if (! is_array($grant) || ! isset($grant['id'], $grant['email'])) {
+            return redirect()->route('password.request');
         }
 
-        $user = User::where('email', $request->email)->first();
-        $user->update([
-            'password' => Hash::make($request->password),
-            'remember_token' => Str::random(60),
-        ]);
+        $updated = DB::transaction(function () use ($grant, $request) {
+            $consumed = PasswordResetOtp::whereKey($grant['id'])->where('email', $grant['email'])
+                ->whereNull('used_at')->where('expires_at', '>', now())->update(['used_at' => now()]);
+            if ($consumed !== 1) {
+                return false;
+            }
+            $user = User::where('email', $grant['email'])->firstOrFail();
+            $user->update(['password' => Hash::make($request->password), 'remember_token' => Str::random(60)]);
 
-        $record->update(['used_at' => now()]);
+            return true;
+        });
+        $request->session()->forget('password_reset_otp');
+        if (! $updated) {
+            return redirect()->route('password.request')->withErrors(['email' => 'Kode OTP tidak valid atau sudah kadaluarsa.']);
+        }
 
         return redirect()->route('login')->with('status', 'Password berhasil diubah. Silakan masuk.');
     }

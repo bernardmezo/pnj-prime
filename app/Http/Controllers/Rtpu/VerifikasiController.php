@@ -135,7 +135,7 @@ class VerifikasiController extends Controller
         return Inertia::render('Rtpu/Verifikasi/Layanan', [
             'bluBanks' => MetodePembayaran::where('aktif', true)->whereRaw("UPPER(TRIM(tipe)) = 'BLU'")->get(['id', 'nama', 'rekening', 'holder']),
             'shippingCouriers' => app(\App\Services\ShippingService::class)->supportedCouriers(),
-            'rentalNeedsPimpinan' => Setting::where('key', 'sewa_perlu_persetujuan_pimpinan')->value('value') === '1',
+            'rentalNeedsPimpinan' => false,
             'antrean' => $rows,
             'selected' => $id !== null ? $rows->first() : null,
         ]);
@@ -167,8 +167,7 @@ class VerifikasiController extends Controller
 
             return redirect()->route('rtpu.verify.layanan')->with('success', 'Pre-order disetujui dan invoice BLU diterbitkan.');
         }
-        if (in_array($pengajuan->tipe, ['ruangan', 'alat', 'jasa'], true)
-            && ($pengajuan->tipe === 'jasa' || $pengajuan->status === 'Menunggu Invoice' || Setting::where('key', 'sewa_perlu_persetujuan_pimpinan')->value('value') !== '1')) {
+        if (in_array($pengajuan->tipe, ['ruangan', 'alat', 'jasa'], true)) {
             $invoiceService = app(InvoiceService::class);
             $hasDraft = $pengajuan->invoices()->where('status', 'draft')->exists();
             $data = [];

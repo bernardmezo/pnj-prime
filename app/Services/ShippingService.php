@@ -14,14 +14,14 @@ class ShippingService
 
     public function __construct()
     {
-        $this->apiKey = config('services.rajaongkir.key', '');
+        $this->apiKey = (string) config('services.rajaongkir.key', '');
         $this->originDestinationId = (int) config('services.rajaongkir.origin_city_id', '25979');
     }
 
     public function getCities(): array
     {
-        if (empty($this->apiKey)) {
-            return [];
+        if (trim($this->apiKey) === '') {
+            throw ValidationException::withMessages(['cities' => 'Daftar tujuan belum tersedia: API key RajaOngkir belum dikonfigurasi. Hubungi pengelola.']);
         }
 
         $results = [];
@@ -30,18 +30,31 @@ class ShippingService
                 $response = Http::connectTimeout(4)->timeout(12)
                     ->withHeaders(['key' => $this->apiKey])
                     ->get("{$this->baseUrl}/destination/domestic-destination", ['search' => $query, 'limit' => 5]);
-                if ($response->successful()) {
-                    foreach ($response->json('data') ?? [] as $row) {
-                        $results[$row['id']] = [
-                            'city_id' => (string) $row['id'],
-                            'city_name' => $row['label'],
-                            'type' => $row['city_name'] ?? '',
-                        ];
-                    }
+                $rows = $response->json('data');
+                if (! $response->successful() || ! is_array($rows)) {
+                    Log::warning('RajaOngkir destination request failed', ['status' => $response->status()]);
+                    throw ValidationException::withMessages(['cities' => 'Daftar tujuan pengiriman tidak tersedia. Coba lagi atau hubungi pengelola.']);
                 }
+                foreach ($rows as $row) {
+                    if (! is_array($row) || ! isset($row['id'], $row['label']) || ! is_scalar($row['id']) || ! is_string($row['label']) || ! preg_match('/^\d+$/', (string) $row['id']) || trim($row['label']) === '') {
+                        throw ValidationException::withMessages(['cities' => 'Daftar tujuan pengiriman tidak tersedia. Coba lagi atau hubungi pengelola.']);
+                    }
+                    $results[$row['id']] = [
+                        'city_id' => (string) $row['id'],
+                        'city_name' => $row['label'],
+                        'type' => $row['city_name'] ?? '',
+                    ];
+                }
+            } catch (ValidationException $e) {
+                throw $e;
             } catch (\Throwable $e) {
-                Log::warning('RajaOngkir city search failed', ['query' => $query, 'error' => $e->getMessage()]);
+                Log::warning('RajaOngkir city search failed', ['exception' => $e::class]);
+                throw ValidationException::withMessages(['cities' => 'Daftar tujuan pengiriman tidak tersedia. Coba lagi atau hubungi pengelola.']);
             }
+        }
+
+        if (! $results) {
+            throw ValidationException::withMessages(['cities' => 'Daftar tujuan pengiriman kosong. Coba lagi atau hubungi pengelola.']);
         }
 
         return array_values($results);

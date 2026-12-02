@@ -267,6 +267,13 @@ class PengajuanController extends Controller
             }
         });
 
+        $fitur = \App\Models\Fitur::where('key', 'verifikasi')->first();
+        if (! $fitur || $fitur->aktif) {
+            \App\Models\User::where('role', 'admin_rtpu')->where('is_active', true)->get()
+                ->filter(fn ($reviewer) => $reviewer->canDo('verifikasi', 'Lihat') && $reviewer->canDo('verifikasi', 'Verifikasi'))
+                ->each(fn ($reviewer) => $reviewer->notify(new \App\Notifications\NewPengajuanSubmitted($pengajuan)));
+        }
+
         return redirect()->route('customer.pengajuan.show', $pengajuan)
             ->with('success', 'Pengajuan berhasil dikirim.');
     }
@@ -284,12 +291,25 @@ class PengajuanController extends Controller
             'peserta' => 'nullable|integer|min:1|max:10000',
             'jam_mulai' => 'nullable|date_format:H:i',
             'jam_selesai' => 'nullable|date_format:H:i|after:jam_mulai',
+            'rental_start' => 'nullable|required_if:tipe,ruangan|date|after_or_equal:today',
+            'rental_end' => 'nullable|required_if:tipe,ruangan|date|after:rental_start',
             'opsi' => 'nullable|array',
             'opsi.*.id' => 'required|integer',
             'opsi.*.qty' => 'nullable|integer|min:1',
         ]);
 
         $product = Product::with('category')->findOrFail($data['product_id']);
+        if ($product->layananTipe() !== $data['tipe']) {
+            throw ValidationException::withMessages(['product_id' => 'Jenis pengajuan tidak sesuai dengan layanan yang dipilih.']);
+        }
+        if ($data['tipe'] === 'ruangan') {
+            $start = \Illuminate\Support\Carbon::parse($data['rental_start']);
+            $end = \Illuminate\Support\Carbon::parse($data['rental_end']);
+            \App\Services\ServiceAvailability::assertAvailable($product, $start, $end);
+            if ($product->layananSatuan() === 'per_jam' && (! $start->isSameDay($end) || $start->diffInMinutes($end) % 60 !== 0)) {
+                throw ValidationException::withMessages(['jadwal' => 'Sewa per jam harus pada hari yang sama dengan durasi dalam jam penuh.']);
+            }
+        }
 
         return response()->json($this->pricing->quote($product, $this->selection($data)));
     }
@@ -386,10 +406,15 @@ class PengajuanController extends Controller
 
     private function selection(array $data): array
     {
+        $rental = in_array($data['tipe'] ?? null, ['ruangan', 'alat'], true)
+            && ! empty($data['rental_start']) && ! empty($data['rental_end']);
+
         return [
-            'qty' => PricingService::parseQty($data['jumlah'] ?? null),
+            'qty' => $rental ? PricingService::rentalDays($data['rental_start'], $data['rental_end']) : PricingService::parseQty($data['jumlah'] ?? null),
             'peserta' => isset($data['peserta']) ? (int) $data['peserta'] : null,
-            'jam' => PricingService::parseHours($data['jam_mulai'] ?? null, $data['jam_selesai'] ?? null),
+            'jam' => $rental
+                ? PricingService::parseHours(substr($data['rental_start'], 11, 5), substr($data['rental_end'], 11, 5))
+                : PricingService::parseHours($data['jam_mulai'] ?? null, $data['jam_selesai'] ?? null),
             'opsi' => $data['opsi'] ?? [],
         ];
     }
@@ -485,17 +510,23 @@ class PengajuanController extends Controller
         if ($request->has('opsi') && $pengajuan->product_id) {
             $product = Product::with('category')->find($pengajuan->product_id);
             if ($product) {
-                $quote = $this->pricing->quote($product, [
-                    'qty' => PricingService::parseQty($data['jumlah'] ?? $pengajuan->jumlah),
-                    'peserta' => isset($data['peserta']) ? (int) $data['peserta'] : $pengajuan->peserta,
-                    'jam' => PricingService::parseHours(
-                        $data['jam_mulai'] ?? $pengajuan->jam_mulai,
-                        $data['jam_selesai'] ?? $pengajuan->jam_selesai,
-                    ),
+                $selectionData = [
+                    'tipe' => $pengajuan->tipe,
+                    'jumlah' => $data['jumlah'] ?? $pengajuan->jumlah,
+                    'peserta' => $data['peserta'] ?? $pengajuan->peserta,
+                    'jam_mulai' => $data['jam_mulai'] ?? $pengajuan->jam_mulai,
+                    'jam_selesai' => $data['jam_selesai'] ?? $pengajuan->jam_selesai,
+                    'rental_start' => $pengajuan->rental_start?->format('Y-m-d H:i'),
+                    'rental_end' => $pengajuan->rental_end?->format('Y-m-d H:i'),
                     'opsi' => $data['opsi'] ?? [],
-                ]);
+                ];
+                $quote = $this->pricing->quote($product, $this->selection($selectionData));
 
                 $pengajuan->total = $quote['subtotal'];
+                if ($pengajuan->isRental()) {
+                    $pengajuan->rental_billing_duration = $quote['lines'][0]['multiplier'];
+                    $pengajuan->rental_billing_unit = $quote['lines'][0]['satuan'];
+                }
                 $pengajuan->save();
 
                 // Snapshots are append-only; a resubmission replaces the

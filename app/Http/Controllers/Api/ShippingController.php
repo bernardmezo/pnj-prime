@@ -17,17 +17,21 @@ class ShippingController extends Controller
 
     public function cities()
     {
-        return response()->json([
-            'success' => true,
-            'cities' => $this->shippingService->getCities(),
-        ]);
+        try {
+            return response()->json([
+                'success' => true,
+                'cities' => $this->shippingService->getCities(),
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 503);
+        }
     }
 
     public function calculate(Request $request)
     {
         $request->validate([
             'destination' => 'required|string',
-            'weight' => 'nullable|integer|min:100',
+            'weight' => 'nullable|integer|min:1',
             'courier' => ['nullable', 'string', \Illuminate\Validation\Rule::in($this->shippingService->supportedCouriers())],
         ]);
 

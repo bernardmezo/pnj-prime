@@ -210,6 +210,12 @@ class PricingService
     /**
      * Whole hours between two HH:MM times (0 when not a valid range).
      */
+    public static function rentalDays(string $start, string $end): int
+    {
+        return (int) \Illuminate\Support\Carbon::parse($start)->startOfDay()
+            ->diffInDays(\Illuminate\Support\Carbon::parse($end)->startOfDay()) + 1;
+    }
+
     public static function parseHours(?string $mulai, ?string $selesai): int
     {
         if ($mulai === null || $selesai === null) {

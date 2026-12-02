@@ -10,7 +10,8 @@ import AlertBanner from '@/Components/AlertBanner';
 export default function PengelolaProdukForm({ auth, categories = [], item = null }) {
     const isEdit = Boolean(item);
     const [modalImageIndex, setModalImageIndex] = useState(null);
-    const { data, setData, post, patch, processing, errors } = useForm({
+    const [processing, setProcessing] = useState(false);
+    const { data, setData, errors } = useForm({
         name: item?.name || '',
         category_id: item?.category_id || (categories[0]?.id ?? ''),
         target_audience: item?.target_audience || 'publik',
@@ -220,6 +221,8 @@ export default function PengelolaProdukForm({ auth, categories = [], item = null
         router.post(url, formData, {
             forceFormData: true,
             preserveScroll: true,
+            onStart: () => setProcessing(true),
+            onFinish: () => setProcessing(false),
         });
     };
 
@@ -786,8 +789,18 @@ export default function PengelolaProdukForm({ auth, categories = [], item = null
                             <OpsiEditor value={opsi} onChange={setOpsi} tipe={tipe} suggestions={SUGGESTIONS[tipe] ?? []} />
                         </section>
 
+                        {Object.keys(formErrors).length > 0 && (
+                            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                <p className="font-semibold">Periksa kembali data sebelum menyimpan:</p>
+                                <ul className="mt-1 list-disc pl-5">
+                                    {Object.entries(formErrors).filter(([, message]) => message).map(([field, message]) => (
+                                        <li key={field}>{message}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                         <div className="pt-3 flex items-center justify-between">
-                            <PrimaryButton disabled={processing} className="justify-center">
+                            <PrimaryButton type="submit" disabled={processing} className="justify-center">
                                 <Save className="w-4 h-4 mr-1.5" />
                                 {isEdit ? 'Simpan Perubahan' : 'Simpan Sebagai Draft'}
                             </PrimaryButton>

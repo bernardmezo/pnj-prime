@@ -54,6 +54,7 @@ export function useOpsiQuote({
         }
 
         const controller = new AbortController();
+        setQuote(null);
         setLoading(true);
         setError(null);
         const timer = setTimeout(async () => {

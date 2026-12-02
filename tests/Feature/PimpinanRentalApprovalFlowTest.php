@@ -54,7 +54,7 @@ class PimpinanRentalApprovalFlowTest extends TestCase
         ]);
     }
 
-    public function test_rental_pengajuan_routes_to_pimpinan_when_setting_enabled(): void
+    public function test_legacy_pending_rental_remains_approvable_by_pimpinan(): void
     {
         Setting::updateOrCreate(
             ['key' => 'sewa_perlu_persetujuan_pimpinan'],
@@ -69,18 +69,10 @@ class PimpinanRentalApprovalFlowTest extends TestCase
             'keperluan' => 'Uji Beban Server',
             'jumlah' => 1,
             'total' => 750000,
-            'status' => 'Diajukan',
+            'status' => 'Menunggu Persetujuan Pimpinan',
         ]);
 
-        // Admin RTPU reviews documents and approves
-        $this->actingAs($this->adminRtpu);
-        $res = $this->patch(route('rtpu.verify.layanan.approve', $pengajuan));
-        $res->assertRedirect();
-
-        $pengajuan->refresh();
-        $this->assertSame('Menunggu Persetujuan Pimpinan', $pengajuan->status);
-
-        // Pimpinan RTPU sees it in the queue
+        // Existing pending requests remain in the Pimpinan queue.
         $this->actingAs($this->pimpinanRtpu);
         $list = $this->get(route('pimpinan.pengajuan'));
         $list->assertOk();

@@ -37,7 +37,9 @@ export default function VerifikasiLayanan({ auth, antrean = [], selected = null,
             .finally(() => { if (!controller.signal.aborted) setLoadingRates(false); });
         return () => controller.abort();
     }, [selected?.id, delivery, invoiceForm.data.shipping_courier]);
-    const rows = antrean.filter((item) => !item.is_product);
+    const rows = antrean;
+    const katalogRows = rows.filter((row) => row.is_product);
+    const pesananRows = rows.filter((row) => !row.is_product);
     const sel = selected;
     const [tarifJasa, setTarifJasa] = useState('');
     const [processing, setProcessing] = useState(false);
@@ -64,22 +66,22 @@ export default function VerifikasiLayanan({ auth, antrean = [], selected = null,
                         desc="Tidak ada pengajuan layanan baru yang menunggu verifikasi saat ini. Seluruh permohonan telah ditindaklanjuti."
                     />
                 ) : (
-                    <div className="space-y-6">
-                        <div>
-                            <h2 className="mb-3 text-sm font-semibold text-[var(--color-muted)]">
-                                Antrean Pesanan ({rows.length})
+                    <div className="space-y-8">
+                        <section aria-label="Antrean Pesanan Customer">
+                            <h2 className="mb-1 text-sm font-semibold text-[var(--color-ink)]">
+                                Antrean Pesanan Customer ({pesananRows.length})
                             </h2>
-                            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                                {rows.map((p) => (
+                            <p className="mb-3 text-xs text-[var(--color-muted)]">Pesanan Customer, termasuk sewa, diverifikasi oleh Admin RTPU saja.</p>
+                            {pesananRows.length === 0 ? (
+                                <p className="rounded-2xl border border-dashed p-5 text-sm text-[var(--color-muted)]">Tidak ada pesanan Customer yang menunggu verifikasi.</p>
+                            ) : (
+                                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                                    {pesananRows.map((p) => (
                                     <Link
                                         key={p.id}
                                         href={route('rtpu.verify.layanan.show', p.id)}
                                         className="block w-full rounded-2xl border p-5 text-left shadow-[var(--shadow-card)] transition duration-150 hover:border-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
-                                        style={
-                                            sel?.id === p.id
-                                                ? { borderColor: 'var(--color-accent)', background: 'var(--color-accent-tint)' }
-                                                : { borderColor: 'var(--color-border)', background: 'var(--color-bg)' }
-                                        }
+                                        style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}
                                     >
                                         <span className="flex items-center justify-between gap-2">
                                             <span className="font-mono text-xs" style={{ color: 'var(--color-muted)' }}>{p.code}</span>
@@ -93,11 +95,43 @@ export default function VerifikasiLayanan({ auth, antrean = [], selected = null,
                                         </span>
                                         <span className="mt-4 inline-flex rounded-full bg-[var(--color-accent)] px-4 py-2 text-xs font-semibold text-white">Lihat Detail &amp; Verifikasi</span>
                                     </Link>
-                                ))}
-                            </div>
-                        </div>
-
-                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                        <section aria-label="Antrean Kurasi Katalog">
+                            <h2 className="mb-1 text-sm font-semibold text-[var(--color-ink)]">
+                                Antrean Kurasi Katalog ({katalogRows.length})
+                            </h2>
+                            <p className="mb-3 text-xs text-[var(--color-muted)]">Pengajuan katalog Pengelola disetujui satu tahap oleh Admin RTPU atau Pimpinan RTPU.</p>
+                            {katalogRows.length === 0 ? (
+                                <p className="rounded-2xl border border-dashed p-5 text-sm text-[var(--color-muted)]">Tidak ada pengajuan katalog dari Pengelola yang menunggu kurasi.</p>
+                            ) : (
+                                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                                    {katalogRows.map((p) => (
+                                    <Link
+                                        key={p.id}
+                                        href={route('rtpu.verify.layanan.show', p.id)}
+                                        className="block w-full rounded-2xl border p-5 text-left shadow-[var(--shadow-card)] transition duration-150 hover:border-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+                                        style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}
+                                    >
+                                        <span className="flex items-center justify-between gap-2">
+                                            <span className="font-mono text-xs" style={{ color: 'var(--color-muted)' }}>{p.code}</span>
+                                            <StatusBadge status={p.status} label={p.status} />
+                                        </span>
+                                        <span className="mt-1 block truncate text-sm font-bold" style={{ color: 'var(--color-ink)' }}>
+                                            {p.layanan}
+                                        </span>
+                                        <span className="block text-xs" style={{ color: 'var(--color-muted)' }}>
+                                            {TYPE_LABEL[p.type]} · {p.customer} · {p.date}
+                                        </span>
+                                        <span className="mt-4 inline-flex rounded-full bg-[var(--color-accent)] px-4 py-2 text-xs font-semibold text-white">Lihat Detail &amp; Verifikasi</span>
+                                    </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    </div>
                 ))}
                 {sel && <Link href={route('rtpu.verify.layanan')} className="mb-5 inline-flex rounded-full border border-[var(--color-border)] px-5 py-2 text-sm font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">← Kembali ke antrean pengajuan</Link>}
                         {sel && <Card className="p-6">

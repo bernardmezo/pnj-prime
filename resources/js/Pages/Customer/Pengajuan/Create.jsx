@@ -10,6 +10,7 @@ import { VisualPlaceholder } from '@/Components/Public/shared';
 import { resolveImageUrl } from '@/Components/Public/CatalogCard';
 import { useOpsiQuote } from '@/lib/useOpsiQuote';
 import { usePengajuanDraft } from '@/lib/usePengajuanDraft';
+import { shippingError as getShippingError } from '@/lib/shippingError';
 
 const TIPE = [
     { value: 'jasa', label: 'Jasa', desc: 'Pengujian lab & konsultasi teknis' },
@@ -102,6 +103,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
         : closedDates.find(({ date }) => date === data.rental_start.slice(0, 10));
 
     const [cities, setCities] = useState([]);
+    const [citiesError, setCitiesError] = useState('');
     const [selectedCity, setSelectedCity] = useState('');
     const [courier, setCourier] = useState('jne');
     const [shippingCost, setShippingCost] = useState(0);
@@ -112,14 +114,16 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
     const [shippingError, setShippingError] = useState('');
 
     useEffect(() => {
+        const fallback = 'Daftar tujuan pengiriman tidak tersedia. Coba muat ulang halaman atau hubungi pengelola.';
         fetch('/api/shipping/cities')
-            .then((r) => r.json())
-            .then((data) => {
-                if (data?.success && Array.isArray(data.cities) && data.cities.length > 0) {
-                    setCities(data.cities);
+            .then(async (response) => {
+                const result = await response.json();
+                if (!response.ok || !result?.success || !Array.isArray(result.cities) || !result.cities.length) {
+                    throw new Error(typeof result?.error === 'string' && result.error ? result.error : fallback);
                 }
+                setCities(result.cities);
             })
-            .catch(() => {});
+            .catch((error) => setCitiesError(error instanceof SyntaxError || error instanceof TypeError ? fallback : error.message || fallback));
     }, []);
 
     const calculateOngkir = (cityId, chosenCourier) => {
@@ -139,6 +143,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
             },
             body: JSON.stringify({
@@ -160,7 +165,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                 } else {
                     setShippingOptions([]);
                     setShippingCost(0);
-                    setShippingError(res?.error || 'Tarif live tidak tersedia.');
+                    setShippingError(getShippingError(res));
                 }
             })
             .catch(() => {
@@ -234,6 +239,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
             peserta: data.peserta,
             jam_mulai: data.jam_mulai,
             jam_selesai: data.jam_selesai,
+            ...(tipe === 'ruangan' ? { rental_start: data.rental_start, rental_end: data.rental_end } : {}),
         },
         opsi: opsiPayload,
     });
@@ -569,6 +575,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                                                             </option>
                                                         ))}
                                                     </select>
+                                                    {citiesError && <p role="alert" className="mt-1 text-xs text-red-700">{citiesError}</p>}
                                                 </div>
                                                 <div>
                                                     <label className="block text-xs font-semibold text-[var(--color-ink)] mb-1">Kurir Ekspedisi</label>
@@ -814,11 +821,11 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                                             <Field label="Mulai Sewa" error={errors.rental_start} htmlFor="f-rental-start">
                                                 <input
                                                     id="f-rental-start"
-                                                    type="datetime-local"
-                                                    value={data.rental_start}
-                                                    min={`${today}T00:00`}
+                                                    type="date"
+                                                    value={data.rental_start.slice(0, 10)}
+                                                    min={today}
                                                     onChange={(e) => {
-                                                        setData('rental_start', e.target.value);
+                                                        setData('rental_start', e.target.value ? `${e.target.value}T${data.rental_start.slice(11) || '08:00'}` : '');
                                                         setRentalConflict(null);
                                                     }}
                                                     className={inputBaseClass}
@@ -827,12 +834,18 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                                             <Field label="Selesai Sewa" error={errors.rental_end} htmlFor="f-rental-end">
                                                 <input
                                                     id="f-rental-end"
-                                                    type="datetime-local"
-                                                    value={data.rental_end}
-                                                    min={data.rental_start || `${today}T00:00`}
-                                                    onChange={(e) => setData('rental_end', e.target.value)}
+                                                    type="date"
+                                                    value={data.rental_end.slice(0, 10)}
+                                                    min={data.rental_start.slice(0, 10) || today}
+                                                    onChange={(e) => setData('rental_end', e.target.value ? `${e.target.value}T${data.rental_end.slice(11) || '16:00'}` : '')}
                                                     className={inputBaseClass}
                                                 />
+                                            </Field>
+                                            <Field label="Jam mulai" htmlFor="f-rental-start-time">
+                                                <input id="f-rental-start-time" type="time" min={current?.operational_start} max={current?.operational_end} disabled={!data.rental_start} value={data.rental_start.slice(11)} onChange={(e) => setData('rental_start', `${data.rental_start.slice(0, 10)}T${e.target.value}`)} className={inputBaseClass} />
+                                            </Field>
+                                            <Field label="Jam selesai" htmlFor="f-rental-end-time">
+                                                <input id="f-rental-end-time" type="time" min={current?.operational_start} max={current?.operational_end} disabled={!data.rental_end} value={data.rental_end.slice(11)} onChange={(e) => setData('rental_end', `${data.rental_end.slice(0, 10)}T${e.target.value}`)} className={inputBaseClass} />
                                             </Field>
                                         </div>}
                                         {closedDates.length > 0 && (

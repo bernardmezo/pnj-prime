@@ -206,6 +206,33 @@ class ProductCurationTest extends TestCase
         $this->assertEquals($this->pengelola->id, $product->owner_id);
     }
 
+    public function test_submitted_catalog_draft_reaches_rtpu_review_and_approval(): void
+    {
+        $this->actingAs($this->pengelola)->post(route('pengelola.produk.store'), [
+            'name' => 'Uji alur katalog', 'category_id' => $this->category->id,
+            'base_price' => 100, 'availability_status' => 'tersedia', 'weight' => 100, 'stock' => 2,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('pengelola.produk.index'));
+
+        $product = Product::where('name', 'Uji alur katalog')->firstOrFail();
+        $this->assertSame('draft', $product->curation_status);
+        $this->actingAs($this->adminRtpu)->get(route('rtpu.verify.layanan'))
+            ->assertOk()->assertInertia(fn ($page) => $page->has('antrean', 0));
+
+        $this->actingAs($this->pengelola)->post(route('pengelola.produk.submit', $product))->assertRedirect();
+        $this->assertSame('pending', $product->fresh()->curation_status);
+        $this->actingAs($this->adminRtpu)->get(route('rtpu.verify.layanan'))
+            ->assertOk()->assertInertia(fn ($page) => $page->has('antrean', 1)
+                ->where('antrean.0.id', 'prod-'.$product->id)->where('antrean.0.layanan', 'Uji alur katalog'));
+        $this->get(route('rtpu.verify.layanan.show', 'prod-'.$product->id))
+            ->assertOk()->assertInertia(fn ($page) => $page->where('selected.id', 'prod-'.$product->id));
+        $this->actingAs($this->pengelola)->patch(route('rtpu.verify.layanan.approve', 'prod-'.$product->id))->assertForbidden();
+        $this->assertSame('pending', $product->fresh()->curation_status);
+        $this->actingAs($this->adminRtpu)->patch(route('rtpu.verify.layanan.approve', 'prod-'.$product->id))->assertRedirect(route('rtpu.verify.layanan'));
+        $this->assertSame('approved', $product->fresh()->curation_status);
+        $this->assertTrue((bool) $product->fresh()->is_active);
+        $this->get(route('rtpu.verify.layanan.show', 'prod-'.$product->id))->assertNotFound();
+    }
+
     public function test_pengelola_can_submit_product_for_curation(): void
     {
         $product = Product::create([

@@ -86,6 +86,7 @@ class ManualInvoiceHttpTest extends TestCase
     public function test_rental_http_approval_preserves_submitted_amount(): void
     {
         [$request, , $staff, , , $data] = $this->fixture('ruangan');
+        \App\Models\Setting::updateOrCreate(['key' => 'sewa_perlu_persetujuan_pimpinan'], ['value' => '1', 'label' => 'Test approval']);
         $this->actingAs($staff)->patch(route('rtpu.verify.layanan.approve', $request->id), $data)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('Menunggu Pembayaran', $request->fresh()->status);
         $this->assertSame(275, (int) $request->fresh()->order->total);

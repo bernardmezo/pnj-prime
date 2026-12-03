@@ -15,7 +15,7 @@ parameters:
 		-
 			message: '#^Access to undefined constant App\\Models\\Pengajuan\:\:CLOSED\.$#'
 			identifier: classConstant.notFound
-			count: 1
+			count: 3
 			path: app/Http/Controllers/Customer/PengajuanController.php
 
 		-
@@ -103,6 +103,18 @@ parameters:
 			path: app/Http/Controllers/SuperAdmin/HakAksesController.php
 
 		-
+			message: '#^Call to an undefined static method App\\Models\\User\:\:flushPermissionCache\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: app/Http/Controllers/SuperAdmin/FiturController.php
+
+		-
+			message: '#^Access to undefined constant App\\Http\\Controllers\\SuperAdmin\\FiturController\:\:PROTECTED\.$#'
+			identifier: classConstant.notFound
+			count: 2
+			path: app/Http/Controllers/SuperAdmin/FiturController.php
+
+		-
 			message: '#^Call to an undefined method App\\Http\\Requests\\Api\\StorePengajuanApiRequest\:\:user\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -135,38 +147,8 @@ parameters:
 		-
 			message: '#^Call to an undefined method App\\Http\\Requests\\ProfileUpdateRequest\:\:user\(\)\.$#'
 			identifier: method.notFound
-			count: 1
+			count: 5
 			path: app/Http/Requests/ProfileUpdateRequest.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\OrderResource\:\:\$total_amount\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Api/V1/OrderResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\PengajuanResource\:\:\$jumlah_peserta\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/PengajuanResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\PengajuanResource\:\:\$tanggal_mulai\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/PengajuanResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\PengajuanResource\:\:\$tanggal_selesai\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Api/V1/PengajuanResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\PengajuanResource\:\:\$total_biaya\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Api/V1/PengajuanResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Fitur\:\:\$aksi_tersedia\.$#'
@@ -217,6 +199,78 @@ parameters:
 			path: app/Models/Pengajuan.php
 
 		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$courier_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$tracking_number\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$shipped_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$pickup_ready_at\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$collector_contact\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$collector_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$handed_over_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$handed_over_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$handover_photo_path\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$revision_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$jasa_auto_start\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Pengajuan.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pengajuan\:\:\$jadwal_mulai\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Pengajuan.php
+
+		-
 			message: '#^Access to an undefined property App\\Models\\Product\:\:\$curation_status\.$#'
 			identifier: property.notFound
 			count: 4
@@ -251,3 +305,99 @@ parameters:
 			identifier: property.notFound
 			count: 11
 			path: app/Models/User.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\AcademicCalendarDate\:\:whereBetween\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/AcademicCalendarController.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\AcademicCalendarDate\:\:whereDate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/AcademicCalendarController.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\AcademicCalendarDate\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/AcademicCalendarController.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\AcademicCalendarDate\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/Api/RentalConflictController.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\PasswordResetOtp\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: app/Http/Controllers/Auth/OtpPasswordResetController.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\PasswordResetOtp\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/Auth/OtpPasswordResetController.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\PasswordResetOtp\:\:whereKey\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/Auth/OtpPasswordResetController.php
+
+		-
+			message: '#^Call to static method login\(\) on an unknown class App\\Http\\Controllers\\Auth\\Auth\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/Auth/SsoController.php
+
+		-
+			message: '#^Call to an undefined static method App\\Models\\AcademicCalendarDate\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: app/Http/Controllers/Customer/PengajuanController.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Requests\\PreparePreorderInvoiceRequest\:\:user\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Requests/PreparePreorderInvoiceRequest.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Requests\\PreparePreorderInvoiceRequest\:\:route\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Requests/PreparePreorderInvoiceRequest.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Requests\\ProfileUpdateRequest\:\:input\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Requests/ProfileUpdateRequest.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Requests\\ProfileUpdateRequest\:\:merge\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Requests/ProfileUpdateRequest.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\PengajuanResource\:\:\$rental_start\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Api/V1/PengajuanResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\PengajuanResource\:\:\$rental_end\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Api/V1/PengajuanResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Api\\V1\\PengajuanResource\:\:\$kebutuhan_detail\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Api/V1/PengajuanResource.php

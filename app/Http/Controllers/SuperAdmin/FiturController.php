@@ -5,6 +5,7 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Fitur;
 use App\Models\Permission;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -13,7 +14,7 @@ use Inertia\Response;
 class FiturController extends Controller
 {
     /** Fitur that can never be deactivated or deleted (lockout prevention). */
-    public const PROTECTED = Fitur::PROTECTED;
+    public const protected = Fitur::PROTECTED;
 
     public function index(): Response
     {
@@ -88,6 +89,8 @@ class FiturController extends Controller
             'aksi_tersedia' => $aksiTersedia,
         ]);
 
+        User::flushPermissionCache();
+
         return back()->with('success', 'Fitur diperbarui.');
     }
 
@@ -97,6 +100,8 @@ class FiturController extends Controller
 
         Permission::where('fitur_key', $fitur->key)->delete();
         $fitur->delete();
+
+        User::flushPermissionCache();
 
         return back()->with('success', 'Fitur dihapus.');
     }

@@ -22,12 +22,12 @@ class OrderResource extends JsonResource
             'id' => $this->id,
             'order_number' => $this->order_number,
             'status' => $this->status,
-            'subtotal' => (float) $this->subtotal,
-            'tax_amount' => (float) $this->tax_amount,
-            'total_amount' => (float) $this->total_amount,
-            'total_amount_formatted' => 'Rp '.number_format((float) $this->total_amount, 0, ',', '.'),
+            'subtotal' => $this->subtotal,
+            'tax_amount' => $this->tax_amount,
+            'total' => $this->total,
+            'total_formatted' => $this->total ? 'Rp '.number_format($this->total, 0, ',', '.') : null,
             'tax_name_snapshot' => $this->tax_name_snapshot,
-            'tax_rate_snapshot' => $this->tax_rate_snapshot !== null ? (float) $this->tax_rate_snapshot : null,
+            'tax_rate_snapshot' => $this->tax_rate_snapshot,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

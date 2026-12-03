@@ -7,20 +7,19 @@ use Illuminate\Support\Str;
 
 class SsoService
 {
-    public function __construct(private SsoProvider $provider) {}
+    public function __construct() {}
 
-    public function provider(): SsoProvider
+    public function provider(string $name = 'null'): SsoProvider
     {
-        return $this->provider;
+        return app('sso_provider_' . $name);
     }
 
-    /**
-     * Find or create the Customer account for an SSO identity.
-     *
+    /** Find or create the Customer account for an SSO identity.
+
      * Staff accounts are NEVER created or elevated here: if the email
      * already belongs to a non-customer account, this throws. Only
      * Super Admin (via Kelola User) may create staff accounts.
-     *
+
      * @param  array{name?: string, email: string, external_id?: ?string}  $identity
      */
     public function findOrCreateCustomer(array $identity): User

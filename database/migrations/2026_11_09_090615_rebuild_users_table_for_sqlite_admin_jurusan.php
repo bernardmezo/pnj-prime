@@ -1,12 +1,13 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    public $withinTransaction = false;
+
     /**
      * Run the migrations.
      */
@@ -28,44 +29,44 @@ return new class extends Migration
 
     protected function rebuildUsersTableForSqlite(array $roles): void
     {
-        // Get all columns existing in users table
-        $columns = Schema::getColumnListing('users');
+        $schema = DB::selectOne("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'")->sql;
+        $pattern = '/check\s*\(\s*["`\[]?role["`\]]?\s+in\s*\([^)]*\)\s*\)/i';
+        $allowed = implode(', ', array_map(fn ($role) => "'".str_replace("'", "''", $role)."'", $roles));
+        $schema = preg_replace($pattern, 'check ("role" in ('.$allowed.'))', $schema, 1, $count);
+        if ($count !== 1) {
+            throw new RuntimeException('Cannot safely locate the SQLite users role check constraint.');
+        }
 
-        Schema::dropIfExists('users_new');
-        Schema::create('users_new', function (Blueprint $table) use ($roles) {
-            $table->id();
-            $table->string('name');
-            $table->string('email');
-            $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
-            $table->enum('role', $roles)->default('customer');
-            $table->enum('account_origin', ['local_simulation', 'sso_pnj'])->default('local_simulation');
-            $table->string('phone', 20)->nullable();
-            $table->string('nip', 30)->nullable();
-            $table->string('jurusan', 100)->nullable();
-            $table->string('prodi', 100)->nullable();
-            $table->string('institution')->nullable();
-            $table->string('user_type', 64)->nullable();
-            $table->string('nik_npwp', 32)->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->string('account_status', 30)->default('active');
-            $table->string('unit_name', 100)->nullable();
-            $table->unsignedBigInteger('unit_id')->nullable();
-            $table->string('ktp_number', 16)->nullable();
-            $table->string('npwp_number', 20)->nullable();
-            $table->rememberToken();
-            $table->timestamps();
-        });
+        $objects = DB::select("SELECT sql FROM sqlite_master WHERE tbl_name = 'users' AND type IN ('index', 'trigger') AND sql IS NOT NULL");
+        $columns = array_column(array_filter(DB::select('PRAGMA table_xinfo("users")'), fn ($column) => $column->hidden === 0), 'name');
+        $columnList = implode(', ', array_map(fn ($column) => '"'.str_replace('"', '""', $column).'"', $columns));
+        $schema = preg_replace('/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"users"|`users`|\[users\]|users)/i', 'CREATE TABLE "users_new"', $schema, 1, $count);
+        if ($count !== 1) {
+            throw new RuntimeException('Cannot safely rewrite the SQLite users table definition.');
+        }
 
-        // Copy existing data safely
-        $existingCols = array_intersect(Schema::getColumnListing('users_new'), $columns);
-        $colList = implode(', ', $existingCols);
+        $foreignKeys = (int) DB::scalar('PRAGMA foreign_keys');
+        if ($foreignKeys) {
+            Schema::disableForeignKeyConstraints();
+            if ((int) DB::scalar('PRAGMA foreign_keys')) {
+                throw new RuntimeException('Cannot rebuild users while SQLite foreign keys are enabled in a transaction.');
+            }
+        }
 
-        DB::statement("INSERT INTO users_new ({$colList}) SELECT {$colList} FROM users");
-
-        Schema::disableForeignKeyConstraints();
-        Schema::drop('users');
-        Schema::rename('users_new', 'users');
-        Schema::enableForeignKeyConstraints();
+        try {
+            DB::transaction(function () use ($schema, $columnList, $objects) {
+                DB::statement($schema);
+                DB::statement("INSERT INTO users_new ({$columnList}) SELECT {$columnList} FROM users");
+                DB::statement('DROP TABLE users');
+                DB::statement('ALTER TABLE users_new RENAME TO users');
+                foreach ($objects as $object) {
+                    DB::statement($object->sql);
+                }
+            });
+        } finally {
+            if ($foreignKeys) {
+                Schema::enableForeignKeyConstraints();
+            }
+        }
     }
 };

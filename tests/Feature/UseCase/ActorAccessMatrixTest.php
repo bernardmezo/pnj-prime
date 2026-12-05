@@ -78,6 +78,12 @@ class ActorAccessMatrixTest extends TestCase
         ]);
     }
 
+    private function issuedInvoice(Pengajuan $request, MetodePembayaran $bank): void
+    {
+        $order = $request->order()->create(['order_number' => 'ORD-'.uniqid(), 'buyer_id' => $request->buyer_id, 'subtotal' => 1000, 'total' => 1000, 'status' => 'menunggu_pembayaran']);
+        $request->invoices()->create(['invoice_number' => 'INV-'.uniqid(), 'order_id' => $order->id, 'issued_at' => now(), 'due_at' => now()->addDays(3), 'subtotal' => 1000, 'tax_rate_snapshot' => 0, 'tax_amount' => 0, 'total' => 1000, 'status' => 'issued', 'bank_snapshot' => ['id' => $bank->id]]);
+    }
+
     private function produkUnggulan(User $owner, string $status = 'Diajukan'): ProdukUnggulan
     {
         return ProdukUnggulan::create([
@@ -286,12 +292,14 @@ class ActorAccessMatrixTest extends TestCase
     public function test_uc29_access(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         $this->actingAs($this->customer);
         $p = $this->pengajuan($this->customer, 'Menunggu Pembayaran');
+        $this->issuedInvoice($p, MetodePembayaran::firstOrFail());
         $this->post(route('customer.pengajuan.proof', $p), [
             'metode_id' => MetodePembayaran::firstOrFail()->id,
             'bukti' => UploadedFile::fake()->image('b.jpg'),
-        ]);
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $proof = $p->fresh()->order->paymentProofs()->firstOrFail();
 
         foreach (['pimpinan_rtpu', 'admin_p3m', 'direktur', 'super_admin', 'customer'] as $role) {
@@ -301,7 +309,9 @@ class ActorAccessMatrixTest extends TestCase
         }
 
         $this->actingAs($this->rtpu);
-        $this->patch(route('rtpu.verify.bayar.accept', $proof->id))->assertRedirect();
+        $this->patch(route('rtpu.verify.bayar.accept', $proof->id))->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('verified', $proof->fresh()->verification_status);
+        $this->assertSame('Lunas', $p->fresh()->status);
         printf("[OK]   %-14s PATCH verify.bayar.accept -> 302\n", 'admin_rtpu');
     }
 }

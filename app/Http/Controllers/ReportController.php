@@ -42,7 +42,7 @@ class ReportController extends Controller
                 'total' => $o->total,
                 'status' => $o->status,
                 'order_type' => $o->order_type,
-                'created_at' => optional($o->created_at)->format('Y-m-d H:i'),
+                'created_at' => $o->created_at?->copy()->timezone('Asia/Jakarta')->format('Y-m-d H:i'),
             ]);
 
         $auditLogs = AuditLog::with('user:id,name')
@@ -56,7 +56,7 @@ class ReportController extends Controller
                 'entity_type' => $l->entity_type,
                 'entity_id' => $l->entity_id,
                 'ip_address' => $l->ip_address,
-                'created_at' => optional($l->created_at)->format('Y-m-d H:i:s'),
+                'created_at' => $l->created_at?->copy()->timezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
             ]);
 
         $topServices = \App\Models\Pengajuan::with('product:id,name')

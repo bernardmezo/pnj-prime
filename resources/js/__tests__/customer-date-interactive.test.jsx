@@ -27,9 +27,26 @@ const create = (tipe, satuan, closedDates = []) => render(<Create auth={{}} sele
 const edit = (type) => render(<Edit auth={{}} item={{ id: 1, code: 'A', layanan: 'Layanan', type, tanggal: '2030-01-07', jam_mulai: '09:00', jam_selesai: '10:00' }} />);
 
 describe('pemilih tanggal Customer', () => {
+    it('batas tanggal create mengikuti hari Jakarta, bukan zona waktu browser', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-12-04T17:30:00Z'));
+        try {
+            create('jasa');
+            expect(screen.getByLabelText('Tanggal Mulai').min).toBe('2026-12-05');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+    it('jadwal create dan edit menunjukkan zona WIB', () => {
+        create('ruangan', 'per_jam');
+        expect(screen.getByText(/pukul 08:00–17:00 WIB/)).toBeTruthy();
+        cleanup();
+        edit('ruangan');
+        expect(screen.getByText(/Waktu jadwal menggunakan WIB/)).toBeTruthy();
+    });
     it('Create jasa menyimpan dan menghapus tanggal', () => {
         create('jasa');
-        const input = screen.getByLabelText('Tanggal Diharapkan');
+        const input = screen.getByLabelText('Tanggal Mulai');
         fireEvent.change(input, { target: { value: '2030-01-07' } });
         expect(input.value).toBe('2030-01-07');
         fireEvent.change(input, { target: { value: '' } });
@@ -59,18 +76,20 @@ describe('pemilih tanggal Customer', () => {
         const start = screen.getByLabelText('Mulai Sewa');
         const end = screen.getByLabelText('Selesai Sewa');
         fireEvent.change(date, { target: { value: '2030-01-07' } });
-        fireEvent.change(start, { target: { value: '2030-01-07T09:00' } });
-        expect(end.min).toBe('2030-01-07T09:00');
-        fireEvent.change(end, { target: { value: '2030-01-08T10:00' } });
-        expect(end.value).toBe('2030-01-08T10:00');
+        fireEvent.change(start, { target: { value: '2030-01-07' } });
+        fireEvent.change(screen.getByLabelText('Jam mulai'), { target: { value: '09:00' } });
+        expect(end.min).toBe('2030-01-07');
+        fireEvent.change(end, { target: { value: '2030-01-08' } });
+        fireEvent.change(screen.getByLabelText('Jam selesai'), { target: { value: '10:00' } });
+        expect(end.value).toBe('2030-01-08');
         await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/rental/check-conflict', expect.objectContaining({ body: JSON.stringify({ product_id: 1, rental_start: '2030-01-07T09:00', rental_end: '2030-01-08T10:00' }) })));
         fireEvent.change(end, { target: { value: '' } });
         expect(end.value).toBe('');
     });
     it('Create memperingatkan tanggal merah dalam periode sewa', () => {
         create('ruangan', 'per_hari', [{ date: '2030-01-08', title: 'Libur' }]);
-        fireEvent.change(screen.getByLabelText('Mulai Sewa'), { target: { value: '2030-01-07T09:00' } });
-        fireEvent.change(screen.getByLabelText('Selesai Sewa'), { target: { value: '2030-01-09T10:00' } });
+        fireEvent.change(screen.getByLabelText('Mulai Sewa'), { target: { value: '2030-01-07' } });
+        fireEvent.change(screen.getByLabelText('Selesai Sewa'), { target: { value: '2030-01-09' } });
         expect(screen.getByRole('alert').textContent).toContain('2030-01-08');
     });
 });

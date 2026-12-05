@@ -34,6 +34,7 @@ class PengelolaProductTypeFormTest extends TestCase
     {
         return $this->actingAs($this->admin)->post(route('pengelola.produk.store'), $payload + [
             'name' => 'Item Uji', 'base_price' => 1000, 'target_audience' => 'publik',
+            'operational_days' => [1, 2, 3, 4, 5], 'operational_start' => '08:00', 'operational_end' => '16:00',
         ]);
     }
 

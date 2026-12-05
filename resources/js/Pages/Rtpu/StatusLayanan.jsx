@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { Check, ClipboardList } from 'lucide-react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
+import { eventTimeWib } from '@/lib/eventTimeWib';
 import { Card, EmptyState, FadeIn, PageHeader, StatusBadge } from '@/Components/ui';
 
 export default function StatusLayanan({ auth, daftar = [] }) {
@@ -57,7 +58,7 @@ export default function StatusLayanan({ auth, daftar = [] }) {
                                                             <span className={`relative flex h-6 w-6 items-center justify-center rounded-full ${current ? 'bg-[var(--color-gold)] text-white' : done ? 'bg-[var(--color-accent)] text-white' : 'border-2 border-[var(--color-border)] bg-white'}`} aria-hidden="true">{done && <Check className="h-3.5 w-3.5" />}</span>
                                                             <p className="mt-2 break-words text-sm font-semibold text-[var(--color-ink)]">{step.status}</p>
                                                             <p className="mt-1 text-xs text-[var(--color-muted)]">{current ? 'Status saat ini' : done ? 'Sudah dilalui' : 'Belum dimulai'}</p>
-                                                            {step.at && <p className="mt-1 text-xs text-[var(--color-muted)]">{step.at}{step.by ? ` · ${step.by}` : ''}</p>}
+                                                            {step.at && <p className="mt-1 text-xs text-[var(--color-muted)]">{eventTimeWib(step.at)}{step.by ? ` · ${step.by}` : ''}</p>}
                                                             {step.note && <p className="mt-1 break-words text-xs leading-relaxed text-[var(--color-muted)]">{step.note}</p>}
                                                         </li>
                                                     );

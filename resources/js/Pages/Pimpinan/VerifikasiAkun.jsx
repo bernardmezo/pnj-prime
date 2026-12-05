@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/react';
 import { Check, X, Building2, Mail, Phone, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useConfirm } from '@/Components/ConfirmDialog';
+import { PageHeader } from '@/Components/ui';
 
 export default function VerifikasiAkun({ auth, pendingUsers = [] }) {
     const { confirm, ConfirmUI } = useConfirm();
@@ -34,17 +35,11 @@ export default function VerifikasiAkun({ auth, pendingUsers = [] }) {
         <DashboardLayout title="Verifikasi Akun Pengelola" activeKey="verify-akun">
             <Head title="Verifikasi Akun Pengelola · PNJ Prime" />
 
-            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-                <div className="mb-6 flex items-center justify-between">
-                    <div>
-                        <h1 className="font-display text-2xl font-bold" style={{ color: 'var(--color-ink)' }}>
-                            Verifikasi Akun Pengelola Jurusan & P3M
-                        </h1>
-                        <p className="mt-1 text-sm" style={{ color: 'var(--color-muted)' }}>
-                            Setujui atau tolak permohonan pendaftaran akun staf internal yang masuk.
-                        </p>
-                    </div>
-                </div>
+            <div>
+                <PageHeader
+                    title="Verifikasi Akun Pengelola Jurusan & P3M"
+                    desc="Setujui atau tolak permohonan pendaftaran akun staf internal yang masuk."
+                />
 
                 {selected && <button type="button" onClick={() => setSelectedId(null)} className="mb-4 text-sm font-semibold text-[var(--color-accent)] underline">Kembali ke antrean</button>}
                 {pendingUsers.length === 0 ? (

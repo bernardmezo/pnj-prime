@@ -29,6 +29,7 @@ describe.each([
 ])('verifikasi produk: %s', (_action, submit, url, data) => {
     it.each(['success', 'error'])('mengembalikan aksi setelah %s dan finish', (outcome) => {
         render(<VerifikasiProduk products={[product]} />);
+        fireEvent.click(screen.getByRole('button', { name: /Produk uji/ }));
         submit();
         expect(patch).toHaveBeenCalledTimes(1);
         const [actualUrl, actualData, options] = patch.mock.calls[0];

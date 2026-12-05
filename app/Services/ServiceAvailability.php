@@ -32,6 +32,20 @@ class ServiceAvailability
             ->get();
     }
 
+    public static function assertServiceDateAvailable(Product $product, Carbon $date): void
+    {
+        if (! in_array($date->dayOfWeekIso, self::operationalDays($product), true)) {
+            throw ValidationException::withMessages(['jadwal' => 'Tanggal yang dipilih berada di luar hari operasional layanan.']);
+        }
+
+        $closed = self::closedDates($date, $date)->first();
+        if ($closed) {
+            throw ValidationException::withMessages([
+                'jadwal' => "Tanggal {$closed->date->format('d/m/Y')} tidak tersedia: {$closed->title}. Pilih tanggal lain.",
+            ]);
+        }
+    }
+
     public static function assertAvailable(Product $product, Carbon $start, Carbon $end, ?int $ignorePengajuanId = null): void
     {
         if (! in_array($product->layananTipe(), ['ruangan', 'alat', 'jasa'], true)) {

@@ -41,7 +41,7 @@ class DashboardController extends Controller
                 'email' => $u->email,
                 'role' => $u->role,
                 'status' => $u->is_active ? 'Aktif' : 'Nonaktif',
-                'date' => optional($u->created_at)->format('Y-m-d'),
+                'date' => \App\Support\EventTimestamp::format($u->created_at, 'Y-m-d'),
             ]);
 
         return Inertia::render('SuperAdmin/Dashboard', [

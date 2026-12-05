@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePengajuanApiRequest extends FormRequest
 {
@@ -16,12 +17,17 @@ class StorePengajuanApiRequest extends FormRequest
      */
     public function rules(): array
     {
+        $catalog = Rule::exists('products', 'id')->where('curation_status', 'approved')->where('is_active', true);
+        if (! $this->user()->isCivitasPnj()) {
+            $catalog->where('target_audience', 'publik');
+        }
+
         return [
             'tipe' => ['required', 'string', 'in:jasa,ruangan,produk'],
-            'product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'product_id' => ['required', 'integer', $catalog],
             'keperluan' => ['nullable', 'string', 'max:2000'],
             'jumlah' => ['nullable', 'string', 'max:100'],
-            'tanggal' => ['nullable', 'date', 'after_or_equal:today'],
+            'tanggal' => ['nullable', 'date', 'after_or_equal:'.now('Asia/Jakarta')->toDateString()],
             'jam_mulai' => ['nullable', 'date_format:H:i'],
             'jam_selesai' => ['nullable', 'date_format:H:i', 'after:jam_mulai'],
             'peserta' => ['nullable', 'integer', 'min:1', 'max:10000'],
@@ -30,6 +36,14 @@ class StorePengajuanApiRequest extends FormRequest
             'opsi' => ['nullable', 'array'],
             'opsi.*.id' => ['required', 'integer'],
             'opsi.*.qty' => ['nullable', 'integer', 'min:1'],
+            'rental_start' => ['nullable', 'required_if:tipe,ruangan', 'date', 'after_or_equal:'.now('Asia/Jakarta')->toDateString()],
+            'rental_end' => ['nullable', 'required_if:tipe,ruangan', 'date', 'after:rental_start'],
+            'renter_data' => ['nullable', 'array'],
+            'renter_data.company_name' => ['nullable', 'string', 'max:255'],
+            'renter_data.npwp' => ['nullable', 'string', 'max:30'],
+            'renter_data.ktp_number' => ['nullable', 'string', 'size:16'],
+            'renter_data.contact_person' => ['nullable', 'string', 'max:255'],
+            'renter_data.contact_phone' => ['nullable', 'string', 'max:20'],
         ];
     }
 }

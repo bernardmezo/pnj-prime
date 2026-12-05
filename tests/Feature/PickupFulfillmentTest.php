@@ -98,7 +98,7 @@ class PickupFulfillmentTest extends TestCase
         $p->setStatus('Diproses');
         $p->save();
         $actor = User::factory()->adminRtpu()->create();
-        $this->actingAs($actor)->patch(route('rtpu.status.update', $p), ['status' => 'Selesai'])->assertSessionHasErrors('status');
+        $this->actingAs($actor)->patch(route('rtpu.status.update', $p), ['status' => 'Selesai'])->assertForbidden();
         $this->assertSame('Diproses', $p->fresh()->status);
         $this->expectException(ValidationException::class);
         app(PengajuanWorkflow::class)->transition($p->fresh(), 'Selesai');

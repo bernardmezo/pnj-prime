@@ -33,7 +33,7 @@ export default function CustomerHome({ auth, featured_products = [], categories 
             <Head title="Beranda · PNJ Prime" />
             <div className="mx-auto w-full max-w-[1240px] px-4 py-8 sm:px-6">
                 {/* Greeting + search */}
-                <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className={`flex flex-wrap items-end justify-between gap-4 ${['dosen_peneliti', 'mahasiswa'].includes(role) ? 'rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-card sm:p-7' : ''}`}>
                     <div>
                         <h1 className="mt-2 font-display text-[28px] font-bold tracking-tight sm:text-4xl" style={{ color: 'var(--color-ink)' }}>
                             Mau pesan apa hari ini?

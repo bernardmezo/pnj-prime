@@ -3,7 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import ReviewPanel from '@/Components/ReviewPanel';
 import DashboardLayout from '@/Layouts/DashboardLayout';
-import { EmptyState, FadeIn, PageHeader, StatusBadge } from '@/Components/ui';
+import { Card, EmptyState, FadeIn, PageHeader, StatusBadge } from '@/Components/ui';
 
 const CHECKLIST = [
     'Kelengkapan data dan spesifikasi produk telah diperiksa',
@@ -58,19 +58,13 @@ export default function PimpinanVerifikasiProduk({ auth, products }) {
                             </h2>
                             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                                 {rows.map((p) => {
-                                    const isSelected = sel?.id === p.id;
                                     return (
                                         <button
                                             key={p.id}
                                             type="button"
                                             onClick={() => setSelId(p.id)}
-                                            aria-haspopup="dialog"
-                                            className="block w-full rounded-xl border p-4 text-left transition"
-                                            style={
-                                                isSelected
-                                                    ? { borderColor: 'var(--color-accent)', background: 'var(--color-accent-tint)' }
-                                                    : { borderColor: 'var(--color-border)', background: 'var(--color-bg)' }
-                                            }
+                                            className="block w-full rounded-2xl border p-5 text-left shadow-[var(--shadow-card)] transition duration-150 hover:border-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+                                            style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}
                                         >
                                             <div className="flex items-center justify-between gap-2">
                                                 <span className="font-semibold text-sm" style={{ color: 'var(--color-ink)' }}>
@@ -90,8 +84,9 @@ export default function PimpinanVerifikasiProduk({ auth, products }) {
                     </div>
                 ))}
                 {sel && (
-                            <div className="rounded-2xl border border-[var(--color-border)] bg-white p-6">
-                                <button type="button" onClick={() => setSelId(null)} className="mb-5 text-sm font-semibold text-[var(--color-accent)] underline">Kembali ke antrean</button>
+                            <>
+                                <button type="button" onClick={() => setSelId(null)} className="mb-5 inline-flex rounded-full border border-[var(--color-border)] px-5 py-2 text-sm font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">← Kembali ke antrean pengajuan</button>
+                                <Card className="p-6">
                                 <h3 className="font-display text-xl font-bold text-[var(--color-ink)]">{sel.name}</h3>
                                 <StatusBadge status={sel.curation_status} />
                                 <section className="mt-5 space-y-3" aria-label="Foto pengajuan">
@@ -166,7 +161,8 @@ export default function PimpinanVerifikasiProduk({ auth, products }) {
                                     onReject={handleReject}
                                 />
                                 </div>
-                            </div>
+                                </Card>
+                            </>
                         )}
             </FadeIn>
         </DashboardLayout>

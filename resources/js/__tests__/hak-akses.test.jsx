@@ -100,7 +100,7 @@ describe('Hak Akses matrix', () => {
 
         const preview = screen.getByTestId('menu-preview');
         expect(within(preview).getByText('Kelola Layanan')).toBeInTheDocument();
-        expect(within(preview).getByText('Verifikasi Pengajuan')).toBeInTheDocument();
+        expect(within(preview).getByText('Verifikasi Pesanan & Katalog')).toBeInTheDocument();
         // A fitur with no Lihat permission never yields a menu item.
         expect(within(preview).queryByText('Kelola User')).not.toBeInTheDocument();
     });
@@ -176,11 +176,11 @@ describe('Hak Akses matrix', () => {
             },
         });
 
-        expect(within(screen.getByTestId('menu-preview')).queryByText('Verifikasi Pengajuan')).not.toBeInTheDocument();
+        expect(within(screen.getByTestId('menu-preview')).queryByText('Verifikasi Pesanan & Katalog')).not.toBeInTheDocument();
 
         await user.click(screen.getByRole('checkbox', { name: 'Verifikasi Pengajuan: Lihat untuk Admin RTPU' }));
 
-        expect(within(screen.getByTestId('menu-preview')).getByText('Verifikasi Pengajuan')).toBeInTheDocument();
+        expect(within(screen.getByTestId('menu-preview')).getByText('Verifikasi Pesanan & Katalog')).toBeInTheDocument();
     });
 
     it('shows a sticky unsaved bar and reverts on Batalkan', async () => {

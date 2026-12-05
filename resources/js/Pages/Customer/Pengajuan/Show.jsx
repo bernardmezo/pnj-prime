@@ -4,6 +4,7 @@ import { useState } from 'react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { ConfirmModal } from '@/Components/ui';
 import { href as navHref } from '@/lib/nav';
+import { eventTimeWib } from '@/lib/eventTimeWib';
 import { LAYANAN_FLOW, canBatalLayanan, canBayarLayanan, canUbahLayanan, toneForStatus } from '@/lib/statuses';
 
 const STATUS_HINT = {
@@ -92,10 +93,11 @@ export default function PengajuanShow({ auth, item }) {
         ...(p.kebutuhan_detail?.jumlah_sampel ? [['Jumlah sampel', p.kebutuhan_detail.jumlah_sampel]] : []),
         ...(p.kebutuhan_detail?.uraian_kebutuhan ? [['Uraian kebutuhan', p.kebutuhan_detail.uraian_kebutuhan]] : []),
         ...(p.kebutuhan_detail?.konsultasi_biaya ? [['Konsultasi biaya', p.kebutuhan_detail.konsultasi_biaya]] : []),
-        ...(p.date ? [['Tanggal Diharapkan', p.date]] : []),
+        ...(isRental && (p.rental_start || p.rental_end) ? [['Jadwal sewa saat ini', `${p.rental_start?.replace('T', ' ') ?? '—'} — ${p.rental_end?.replace('T', ' ') ?? '—'}`]] : []),
+        ...(!isRental && p.tanggal ? [['Tanggal Diharapkan', p.tanggal]] : []),
         ...(p.total ? [['Total tagihan', `Rp ${Number(p.total).toLocaleString('id-ID')}`]] : []),
         ...(p.payment_method ? [['Metode Pembayaran', p.payment_method]] : []),
-        ...(p.paid_at ? [['Waktu Pembayaran', p.paid_at]] : []),
+        ...(p.paid_at ? [['Waktu Pembayaran', eventTimeWib(p.paid_at)]] : []),
     ];
 
     return (
@@ -120,7 +122,7 @@ export default function PengajuanShow({ auth, item }) {
                             {p.layanan}
                         </h1>
                         <p className="mt-1 text-xs text-[var(--color-muted)]">
-                            {p.code} · {typeLabel} · Diajukan {p.date}
+                            {p.code} · {typeLabel} · Diajukan {p.created_at ? eventTimeWib(p.created_at) : p.date}
                         </p>
                     </div>
 
@@ -153,7 +155,7 @@ export default function PengajuanShow({ auth, item }) {
                         <h2 className="font-bold">Informasi pengiriman</h2>
                         <p>Kurir: <span className="font-semibold">{p.shipment.courier_name}</span></p>
                         <p>Nomor resi: <span className="font-mono font-semibold text-[var(--color-accent)]">{p.shipment.tracking_number}</span></p>
-                        <p className="text-xs text-[var(--color-muted)]">Dikirim: {p.shipment.shipped_at}. Lacak paket secara manual di situs resmi kurir.</p>
+                        <p className="text-xs text-[var(--color-muted)]">Dikirim: {eventTimeWib(p.shipment.shipped_at)}. Lacak paket secara manual di situs resmi kurir.</p>
                         {p.status === 'Dikirim' && (
                             <button
                                 type="button"
@@ -227,7 +229,7 @@ export default function PengajuanShow({ auth, item }) {
                         )}
                     </section>
                 )}
-                {p.pickup?.handed_over_at && <section className="mt-5 space-y-2 rounded-xl border p-4 text-sm"><h2 className="font-bold">Bukti serah terima</h2><p>Pengambil: {p.pickup.collector_name}</p><p>Kontak: {p.pickup.collector_contact}</p><p>{p.pickup.handed_over_at}</p><img src={p.pickup.photo_url} alt="Pengambil bersama barang saat serah terima" className="max-h-96 rounded-xl" /></section>}
+                {p.pickup?.handed_over_at && <section className="mt-5 space-y-2 rounded-xl border p-4 text-sm"><h2 className="font-bold">Bukti serah terima</h2><p>Pengambil: {p.pickup.collector_name}</p><p>Kontak: {p.pickup.collector_contact}</p><p>{eventTimeWib(p.pickup.handed_over_at)}</p><img src={p.pickup.photo_url} alt="Pengambil bersama barang saat serah terima" className="max-h-96 rounded-xl" /></section>}
                 {/* Single Column Content */}
                 <div className="mt-8 space-y-8">
                     {/* 1) Status Timeline: vertical rail with thin line and small dots */}
@@ -276,7 +278,7 @@ export default function PengajuanShow({ auth, item }) {
                                             {/* Date/time of step */}
                                             {h?.at && (
                                                 <p className="mt-0.5 text-xs text-[var(--color-muted)]">
-                                                    {h.at}{h.by ? ` · ${h.by}` : ''}
+                                                    {eventTimeWib(h.at)}{h.by ? ` · ${h.by}` : ''}
                                                 </p>
                                             )}
 

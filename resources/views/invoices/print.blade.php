@@ -141,11 +141,22 @@
             </div>
             <div class="meta-col" style="text-align: right;">
                 <h3>Informasi Invoice</h3>
-                <p><strong>Tanggal Terbit:</strong> {{ optional($invoice->issued_at)->format('d F Y H:i') ?? '-' }}</p>
-                <p><strong>Jatuh Tempo:</strong> {{ optional($invoice->due_at)->format('d F Y') ?? '-' }}</p>
+                <p><strong>Tanggal Terbit:</strong> {{ $invoice->issued_at ? $invoice->issued_at->copy()->timezone('Asia/Jakarta')->format('d F Y H:i').' WIB' : '-' }}</p>
+                <p><strong>Jatuh Tempo:</strong> {{ $invoice->due_at ? $invoice->due_at->copy()->timezone('Asia/Jakarta')->format('d F Y H:i').' WIB' : '-' }}</p>
                 <p><strong>Nomor Pengajuan:</strong> {{ $invoice->pengajuan?->code ?? '-' }}</p>
-                @if($duration = $invoice->pengajuan?->rentalDurationLabel())
-                    <p><strong>Durasi Sewa:</strong> {{ $duration }}</p>
+                @if(in_array($invoice->pengajuan?->tipe, ['ruangan', 'alat', 'jasa'], true))
+                    @php
+                        $snapshot = $invoice->request_snapshot ?? [];
+                        $isJasa = $invoice->pengajuan?->tipe === 'jasa';
+                        $start = $snapshot[$isJasa ? 'jadwal_mulai' : 'rental_start'] ?? null;
+                        $end = $snapshot[$isJasa ? 'jadwal_selesai' : 'rental_end'] ?? null;
+                        $unit = $snapshot['rental_billing_unit'] ?? null;
+                        $duration = $snapshot['rental_billing_duration'] ?? null;
+                    @endphp
+                    <p><strong>Jadwal pada invoice:</strong> {{ $start ?? 'Tidak tersedia' }} — {{ $end ?? 'Tidak tersedia' }}</p>
+                    @if(! $isJasa && $duration && in_array($unit, ['per_jam', 'per_hari'], true))
+                        <p><strong>Durasi Sewa:</strong> {{ $duration }} {{ $unit === 'per_jam' ? 'jam' : 'hari' }}</p>
+                    @endif
                 @endif
                 @if($invoice->paid_at)
                     <p><strong>Dibayar Pada:</strong> {{ optional($invoice->paid_at)->format('d F Y H:i') }}</p>

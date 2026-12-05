@@ -33,8 +33,8 @@ class SqlitePreorderBluInvoiceTest extends PreorderBluInvoiceTest
             ->component('Rtpu/Verifikasi/Layanan')->where('selected.id', $request->id)->has('antrean', 1));
         $this->actingAs($buyer)->get($url)->assertForbidden();
         $request->product->update(['curation_status' => 'pending']);
-        $this->actingAs($actor)->get('/rtpu/verifikasi/layanan/prod-'.$request->product_id)
-            ->assertOk()->assertInertia(fn ($page) => $page->where('selected.is_product', true));
+        $this->actingAs($actor)->get('/rtpu/verifikasi/layanan/prod-'.$request->product_id)->assertNotFound();
+        $this->get(route('rtpu.verify.produk'))->assertOk()->assertInertia(fn ($page) => $page->where('products.0.id', 'prod-'.$request->product_id));
         $request->update(['status' => 'Ditolak']);
         $this->get($url)->assertNotFound();
         $this->get('/rtpu/verifikasi/layanan/99999999')->assertNotFound();

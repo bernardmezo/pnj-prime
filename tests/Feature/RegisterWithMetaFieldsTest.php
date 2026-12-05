@@ -16,14 +16,14 @@ class RegisterWithMetaFieldsTest extends TestCase
             'registration_type' => 'external',
             'name' => 'PT Jaya Abadi',
             'email' => 'contact@jayaabadi.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'user_type' => 'Industri/Perusahaan',
             'institution' => 'PT Jaya Abadi Indonesia',
             'phone' => '081234567890',
             'terms' => true,
             // Meta fields untuk Industri/Perusahaan
-            'npwp_perusahaan' => '12.345.678.9-012.000',
+            'npwp_perusahaan' => '123456789012000',
             'penanggung_jawab' => 'Budi Santoso',
             'bidang_usaha' => 'Manufaktur',
         ]);
@@ -38,7 +38,7 @@ class RegisterWithMetaFieldsTest extends TestCase
 
         // Verify meta data tersimpan
         $this->assertIsArray($user->meta);
-        $this->assertEquals('12.345.678.9-012.000', $user->meta['npwp_perusahaan']);
+        $this->assertEquals('123456789012000', $user->meta['npwp_perusahaan']);
         $this->assertEquals('Budi Santoso', $user->meta['penanggung_jawab']);
         $this->assertEquals('Manufaktur', $user->meta['bidang_usaha']);
     }
@@ -50,11 +50,11 @@ class RegisterWithMetaFieldsTest extends TestCase
             'registration_type' => 'external',
             'name' => 'Universitas Indonesia',
             'email' => 'kerjasama@ui.ac.id',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'user_type' => 'Mitra kerja sama',
             'institution' => 'Universitas Indonesia',
-            'phone' => '021555666',
+            'phone' => '081234567890',
             'terms' => true,
             // Meta fields untuk Mitra kerja sama
             'nomor_mou_pks' => 'MOU/2024/001',
@@ -84,8 +84,8 @@ class RegisterWithMetaFieldsTest extends TestCase
             'registration_type' => 'external',
             'name' => 'Ahmad Zaki',
             'email' => 'ahmad@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'user_type' => 'Masyarakat umum',
             'institution' => '',
             'phone' => '081234567890',
@@ -110,14 +110,14 @@ class RegisterWithMetaFieldsTest extends TestCase
             'registration_type' => 'external',
             'name' => 'PT Sejahtera',
             'email' => 'info@sejahtera.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'user_type' => 'Industri/Perusahaan',
             'institution' => 'PT Sejahtera Jaya',
             'phone' => '081234567890',
             'terms' => true,
             // Hanya isi sebagian meta fields
-            'npwp_perusahaan' => '98.765.432.1-543.000',
+            'npwp_perusahaan' => '987654321543000',
             'penanggung_jawab' => '',
             'bidang_usaha' => '',
         ]);

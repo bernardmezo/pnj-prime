@@ -32,7 +32,7 @@ class DashboardController extends Controller
                 'code' => $p->code,
                 'name' => $p->name,
                 'category' => $p->category,
-                'date' => optional($p->created_at)->format('Y-m-d'),
+                'date' => \App\Support\EventTimestamp::format($p->created_at, 'Y-m-d'),
                 'status' => $p->status,
             ]);
 
@@ -42,7 +42,7 @@ class DashboardController extends Controller
             ->map(fn ($p) => [
                 'id' => $p->id,
                 'text' => "Produk {$p->name} ({$p->code}) berstatus {$p->status}",
-                'timestamp' => optional($p->updated_at ?? $p->created_at)->format('d M, H:i'),
+                'timestamp' => \App\Support\EventTimestamp::format($p->updated_at ?? $p->created_at, 'd M, H:i'),
             ])
             ->values();
 

@@ -57,16 +57,16 @@ class RtpuDashboardQueuesTest extends TestCase
         $this->actingAs($admin);
         $dashboard = $this->get(route('rtpu.dashboard'))->assertOk();
         $queues = collect($dashboard->inertiaProps('verificationQueues'))->keyBy('key');
-        $this->assertSame(4, $queues['layanan']['count']);
+        $this->assertSame(2, $queues['layanan']['count']);
         $this->assertSame(1, $queues['akun']['count']);
-        $this->assertSame(1, $queues['produk']['count']);
+        $this->assertSame(3, $queues['produk']['count']);
         $this->assertSame(0, $queues['pembayaran']['count']);
         foreach (['layanan', 'akun', 'produk', 'pembayaran'] as $key) {
             $this->assertSame(route($queues[$key]['route']), $queues[$key]['url']);
         }
-        $this->assertCount(4, $this->get(route('rtpu.verify.layanan'))->inertiaProps('antrean'));
+        $this->assertCount(2, $this->get(route('rtpu.verify.layanan'))->inertiaProps('antrean'));
         $this->assertCount(1, $this->get(route('rtpu.verify.akun'))->inertiaProps('pendingUsers'));
-        $this->assertCount(1, $this->get(route('rtpu.verify.produk'))->inertiaProps('products'));
+        $this->assertCount(3, $this->get(route('rtpu.verify.produk'))->inertiaProps('products'));
         $this->assertCount(0, $this->get(route('rtpu.verify.bayar'))->inertiaProps('antrean'));
     }
 }

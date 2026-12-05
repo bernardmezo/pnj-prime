@@ -122,6 +122,7 @@ export default function PengajuanEdit({ auth, item, layanan = null }) {
                     }}
                     className="space-y-4"
                 >
+                    {tipe !== 'produk' && <p className="text-xs text-[var(--color-muted)]">Waktu jadwal menggunakan WIB.</p>}
                     {tipe === 'ruangan' ? (
                         <>
                             <Field label="Tanggal" error={errors.tanggal} htmlFor="edit-tanggal">
@@ -168,7 +169,7 @@ export default function PengajuanEdit({ auth, item, layanan = null }) {
                     </Field>
 
                     {tipe === 'jasa' && (
-                        <Field label="Tanggal diharapkan" error={errors.tanggal} htmlFor="edit-tanggal">
+                        <Field label="Tanggal diharapkan" error={errors.tanggal || errors.jadwal} htmlFor="edit-tanggal">
                             <input id="edit-tanggal" type="date" value={data.tanggal} onChange={(e) => setData('tanggal', e.target.value)} className={inputClass} {...inputStyleProps()} />
                         </Field>
                     )}

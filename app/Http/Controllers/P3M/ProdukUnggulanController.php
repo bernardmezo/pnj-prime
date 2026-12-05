@@ -302,7 +302,7 @@ class ProdukUnggulanController extends Controller
         $rows = ProdukUnggulan::where('owner_id', Auth::id())
             ->latest()
             ->get()
-            ->map(fn ($p) => $this->serialize($p));
+            ->map(fn ($p) => [...$this->serialize($p), 'date' => $p->created_at?->copy()->timezone('Asia/Jakarta')->format('Y-m-d')]);
 
         return Inertia::render('P3M/Riwayat', ['riwayat' => $rows]);
     }

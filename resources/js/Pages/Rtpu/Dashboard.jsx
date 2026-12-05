@@ -22,6 +22,7 @@ function formatDateId(dateStr) {
             day: 'numeric',
             month: 'short',
             year: 'numeric',
+            timeZone: 'UTC',
         });
     } catch {
         return dateStr;
@@ -84,11 +85,11 @@ export default function RtpuDashboard({
     const recentActivities = useMemo(() => {
         return (recentPengajuan ?? []).slice(0, 5).map((p) => {
             const dateStr = formatDateId(p.date);
-            const timeStr = p.time ?? '18:00';
+            const timeStr = p.time;
             return {
                 id: p.id,
                 text: `${p.customer} mengajukan ${p.layanan}`,
-                timestamp: `${dateStr}, ${timeStr}`,
+                timestamp: timeStr ? `${dateStr}, ${timeStr} WIB` : dateStr,
             };
         });
     }, [recentPengajuan]);

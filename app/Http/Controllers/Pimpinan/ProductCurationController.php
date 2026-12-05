@@ -39,7 +39,7 @@ class ProductCurationController extends Controller
                 'curation_status' => $p->curation_status,
                 'rejection_reason' => $p->rejection_reason,
                 'is_active' => $p->is_active,
-                'created_at' => optional($p->created_at)->format('Y-m-d H:i'),
+                'created_at' => \App\Support\EventTimestamp::format($p->created_at, 'Y-m-d H:i'),
                 'approved_at' => optional($p->approved_at)->format('Y-m-d H:i'),
                 'approver' => $p->approver?->name,
                 'meta' => $p->meta ?? [],

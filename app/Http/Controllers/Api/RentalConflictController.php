@@ -17,7 +17,7 @@ class RentalConflictController extends Controller
     {
         $request->validate([
             'product_id' => 'required|integer|exists:products,id',
-            'rental_start' => 'required|date|after_or_equal:today',
+            'rental_start' => 'required|date|after_or_equal:'.now('Asia/Jakarta')->toDateString(),
             'rental_end' => 'required|date|after:rental_start',
         ]);
 

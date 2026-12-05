@@ -11,7 +11,8 @@ class JasaScheduleProgress
 {
     public function advance(): void
     {
-        $now = now();
+        // Stored schedules are WIB wall times, not UTC instants.
+        $now = \Illuminate\Support\Carbon::parse(now('Asia/Jakarta')->format('Y-m-d H:i:s'));
         Pengajuan::query()->where('tipe', 'jasa')
             ->where('jasa_auto_start', true)
             ->whereIn('status', ['Lunas', 'Diproses', 'Dijadwalkan'])

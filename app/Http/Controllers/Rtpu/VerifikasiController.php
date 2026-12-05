@@ -37,7 +37,7 @@ class VerifikasiController extends Controller
             'phone' => $p->buyer?->phone,
             'nip' => $p->buyer?->nip,
             'jurusan' => $p->buyer?->jurusan,
-            'date' => optional($p->created_at)->format('Y-m-d H:i'),
+            'date' => \App\Support\EventTimestamp::format($p->created_at, 'Y-m-d H:i'),
             'status' => $p->status,
             'is_preorder' => $p->isPreorder(),
             'invoice' => $p->latestInvoice,
@@ -97,38 +97,7 @@ class VerifikasiController extends Controller
             ->get()
             ->map(fn ($p) => $this->serializePengajuan($p));
 
-        $produkRows = Product::with(['category', 'owner:id,name,phone,nip,jurusan,institution,unit_name'])
-            ->when($id !== null, fn ($query) => $query->whereKey(str_starts_with($id, 'prod-') ? substr($id, 5) : 0))
-            ->whereIn('curation_status', ['pending', 'verified'])
-            ->latest()
-            ->get()
-            ->map(fn ($p) => [
-                'id' => 'prod-'.$p->id,
-                'db_id' => $p->id,
-                'is_product' => true,
-                'code' => 'PROD-'.$p->id,
-                'type' => 'produk',
-                'layanan' => $p->name,
-                'customer' => $p->owner?->name ?? 'Admin Pengelola',
-                'phone' => $p->owner?->phone,
-                'nip' => $p->owner?->nip,
-                'jurusan' => $p->owner?->jurusan,
-                'date' => optional($p->created_at)->format('Y-m-d H:i'),
-                'status' => 'Diajukan',
-                'qty' => 1,
-                'need' => 'Pengajuan Katalog Produk/Layanan/Jasa Unit',
-                'total' => $p->base_price,
-                'note' => $p->rejection_reason,
-                'history' => [],
-                'category' => $p->category?->name,
-                'unit' => $p->owner?->unit_name ?? $p->owner?->institution,
-                'product_detail' => $p->only([
-                    'thumbnail', 'images', 'short_description', 'description',
-                    'base_price', 'final_price', 'stock', 'meta',
-                ]),
-            ]);
-
-        $rows = $pengajuanRows->concat($produkRows)->sortByDesc('date')->values();
+        $rows = $pengajuanRows->values();
 
         abort_if($id !== null && $rows->isEmpty(), 404);
 
@@ -151,13 +120,7 @@ class VerifikasiController extends Controller
 
     public function approveLayanan(Request $request, $id, PengajuanWorkflow $workflow)
     {
-        if (str_starts_with((string) $id, 'prod-')) {
-            $productId = str_replace('prod-', '', $id);
-            $product = Product::findOrFail($productId);
-            app(ApproveCatalogProduct::class)->handle($product, $request->user());
-
-            return redirect()->route('rtpu.verify.layanan')->with('success', 'Produk disetujui dan langsung aktif di katalog PNJ PRIME.');
-        }
+        abort_if(str_starts_with((string) $id, 'prod-'), 404);
 
         $pengajuan = Pengajuan::findOrFail($id);
         abort_unless(in_array($pengajuan->status, ['Diajukan', 'Menunggu Invoice'], true), 403);
@@ -279,19 +242,7 @@ class VerifikasiController extends Controller
     {
         $request->validate(['catatan' => 'required|string|max:1000']);
 
-        if (str_starts_with((string) $id, 'prod-')) {
-            $productId = str_replace('prod-', '', $id);
-            $product = Product::findOrFail($productId);
-            if (! in_array($product->curation_status, ['pending', 'verified'], true)) {
-                abort(422, 'Produk ini tidak dalam status yang dapat ditolak oleh RTPU.');
-            }
-
-            // Use transitionTo() for audit trail
-            $product->rejection_reason = $request->catatan;
-            $product->transitionTo('rejected', Auth::user(), $request->catatan);
-
-            return redirect()->route('rtpu.verify.layanan')->with('success', 'Produk/Layanan/Jasa ditolak dengan catatan.');
-        }
+        abort_if(str_starts_with((string) $id, 'prod-'), 404);
 
         $pengajuan = Pengajuan::findOrFail($id);
         abort_unless($pengajuan->status === 'Diajukan', 403);
@@ -335,8 +286,8 @@ class VerifikasiController extends Controller
                 'related_proof_id' => ($proofId = $p->request?->order?->paymentProofs?->first()?->id) ? (string) $proofId : null,
                 'fulfillment' => $p->request?->metode_pengambilan,
                 'request_status' => $p->request?->status,
-                'paid_at' => optional($p->paid_at)->format('Y-m-d H:i') ?? '-',
-                'at' => optional($p->created_at)->format('Y-m-d H:i'),
+                'paid_at' => \App\Support\EventTimestamp::format($p->paid_at, 'Y-m-d H:i') ?? '-',
+                'at' => \App\Support\EventTimestamp::format($p->created_at, 'Y-m-d H:i'),
                 'request_url' => $p->request_id ? route('customer.pengajuan.show', $p->request_id) : null,
             ]);
 
@@ -358,8 +309,8 @@ class VerifikasiController extends Controller
                 'layanan' => 'Tagihan '.$pf->order?->order_number,
                 'amount' => $pf->order?->total,
                 'method' => $pf->notes ?? 'Manual Transfer',
-                'at' => optional($pf->created_at)->format('Y-m-d H:i'),
-                'paid_at' => optional($pf->verified_at)->format('Y-m-d H:i') ?? '-',
+                'at' => \App\Support\EventTimestamp::format($pf->created_at, 'Y-m-d H:i'),
+                'paid_at' => \App\Support\EventTimestamp::format($pf->verified_at, 'Y-m-d H:i') ?? '-',
                 'proof' => route('berkas.show', ['kind' => 'bukti', 'id' => $pf->id, 'index' => 0]),
                 'status' => $pf->verification_status === 'verified' ? 'Lunas' : ($pf->verification_status === 'pending' ? 'Menunggu Verifikasi Pembayaran' : 'Ditolak'),
                 'raw_status' => $pf->verification_status,

@@ -37,12 +37,13 @@ function SectionHeading({ number, title }) {
     );
 }
 
-const rupiah = (n) => `Rp ${Number(n ?? 0).toLocaleString('id-ID')}`;
+const rupiah = (n) => n == null ? '—' : `Rp ${Number(n).toLocaleString('id-ID')}`;
 
 export default function PengajuanCreate({ auth, layanan = [], selected = {}, closedDates = [] }) {
     const pageErrors = usePage().props.errors ?? {};
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const datePart = (type) => parts.find((part) => part.type === type).value;
+    const today = `${datePart('year')}-${datePart('month')}-${datePart('day')}`;
     const locked = Boolean(selected?.product_id);
     const [step, setStep] = useState(locked ? 3 : 1);
     const { restoreDraft, clearDraft } = usePengajuanDraft();
@@ -231,7 +232,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
         [selectedOpsi],
     );
 
-    const { quote } = useOpsiQuote({
+    const { quote, loading: quoteLoading, error: quoteError } = useOpsiQuote({
         productId,
         tipe,
         selection: {
@@ -303,11 +304,10 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
     const parsedQty = parseInt(String(data.jumlah || '1'), 10) || 1;
     const currentThumb = resolveImageUrl(current?.thumbnail ?? null);
     const typeLabel = TYPE_LABEL[tipe] ?? 'Layanan';
-    const baseTotal = quote?.lines?.find((line) => line.kind === 'base')?.subtotal ?? currentPrice * (tipe === 'produk' ? parsedQty : 1);
-    const displaySubtotal = (quote?.subtotal != null ? quote.subtotal : baseTotal) + (data.metode_pengambilan === 'Diantar' ? shippingCost : 0);
-    const displayPpn = quote?.ppn != null ? quote.ppn : Math.round(displaySubtotal * 0.12);
-    const displayTotal = quote?.total != null ? (quote.total + (data.metode_pengambilan === 'Diantar' ? shippingCost : 0)) : displaySubtotal + displayPpn;
-    const totalAddons = Math.max(0, (quote?.subtotal != null ? quote.subtotal : baseTotal) - baseTotal);
+    const baseTotal = quote?.lines?.find((line) => line.kind === 'base')?.subtotal;
+    const displayPpn = quote?.ppn;
+    const displayTotal = quote?.total != null ? quote.total + (data.metode_pengambilan === 'Diantar' ? shippingCost : 0) : null;
+    const totalAddons = quote?.subtotal != null && baseTotal != null ? Math.max(0, quote.subtotal - baseTotal) : 0;
 
     const inputBaseClass =
         'block w-full rounded-xl border border-[var(--color-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--color-ink)] outline-none transition placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)]';
@@ -637,6 +637,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                             {tipe === 'jasa' && (
                                 <div className="space-y-5">
                                     <SectionHeading number={1} title="Detail pengajuan jasa" />
+                                    <p className="text-xs text-[var(--color-muted)]">Waktu jadwal menggunakan WIB.</p>
                                     <Field label="Tujuan / Keperluan" error={errors.keperluan} htmlFor="f-keperluan">
                                         <textarea
                                             id="f-keperluan"
@@ -657,7 +658,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                                                 className={inputBaseClass}
                                             />
                                         </Field>
-                                        <Field label="Tanggal Mulai" error={errors.tanggal} htmlFor="f-tanggal">
+                                        <Field label="Tanggal Mulai" error={errors.tanggal || errors.jadwal} htmlFor="f-tanggal">
                                             <input
                                                 id="f-tanggal"
                                                 type="date"
@@ -815,7 +816,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                                             Periode Sewa
                                         </h3>
                                         <p className="text-xs text-[var(--color-muted)]">
-                                            Layanan tersedia pada hari {(current?.operational_days ?? []).map((d) => ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'][d]).join(', ')} pukul {current?.operational_start}–{current?.operational_end}, kecuali tanggal merah akademik.
+                                            Layanan tersedia pada hari {(current?.operational_days ?? []).map((d) => ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'][d]).join(', ')} pukul {current?.operational_start}–{current?.operational_end} WIB, kecuali tanggal merah akademik.
                                         </p>
                                         {!hourlyRental && <div className="grid gap-4 sm:grid-cols-2">
                                             <Field label="Mulai Sewa" error={errors.rental_start} htmlFor="f-rental-start">
@@ -1027,6 +1028,8 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                                 {hourlyRental && data.rental_start && data.rental_end && (
                                     <p className="mt-3 text-xs text-[var(--color-muted)]">{data.tanggal} · {data.jam_mulai}–{data.jam_selesai} · {rentalHours} jam × {rupiah(currentPrice)}</p>
                                 )}
+                                {quoteError && <p role="alert" className="mt-3 text-xs text-rose-700">{quoteError}</p>}
+                                {!quoteError && quoteLoading && <p className="mt-3 text-xs text-[var(--color-muted)]">Menghitung ringkasan pesanan...</p>}
                                 <dl className="mt-4 space-y-2.5 text-sm">
                                     <div className="flex justify-between text-[var(--color-muted)]">
                                         <dt>Tarif dasar</dt>

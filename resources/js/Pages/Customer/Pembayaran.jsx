@@ -208,7 +208,7 @@ export default function Pembayaran({
                     <p className="font-display text-3xl font-bold text-[var(--color-accent)]">{fmt(invoice.total)}</p>
                     <p>Bank: <strong>{bank.name}</strong><br />Nomor rekening: <strong>{bank.account}</strong><br />Atas nama: <strong>{bank.holder}</strong></p>
                     <p className="whitespace-pre-wrap text-sm">{bank.instructions}</p>
-                    <p className="text-sm">Jatuh tempo: {new Date(invoice.due_at).toLocaleString('id-ID')}. Transfer tepat termasuk nominal unik, lalu unggah bukti. Pembayaran hanya dinyatakan Lunas setelah diverifikasi RTPU.</p>
+                    <p className="text-sm">Jatuh tempo: {new Date(invoice.due_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB. Transfer tepat termasuk nominal unik, lalu unggah bukti. Pembayaran hanya dinyatakan Lunas setelah diverifikasi RTPU.</p>
                     <a className="text-sm underline" href={route('customer.pengajuan.invoice', p.id)} target="_blank" rel="noreferrer">Lihat / cetak invoice resmi</a>
                     {p.status === 'Menunggu Pembayaran' && invoice.status === 'issued' ? <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); proof.post(route('customer.pengajuan.proof', p.id), { forceFormData: true }); }}>
                         <label className="block text-sm">Bukti transfer ke rekening di atas (JPG, PNG, PDF; maksimal 5 MB)<input required type="file" accept="image/jpeg,image/png,application/pdf" className="mt-2 block w-full" onChange={(event) => proof.setData('bukti', event.target.files[0])} /></label>

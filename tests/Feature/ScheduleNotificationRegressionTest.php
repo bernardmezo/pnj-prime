@@ -25,7 +25,7 @@ class ScheduleNotificationRegressionTest extends TestCase
         $product = Product::create(['owner_id' => $owner->id, 'category_id' => $category->id, 'name' => 'Lapangan Futsal', 'slug' => 'futsal', 'base_price' => 100, 'final_price' => 100, 'is_active' => true, 'curation_status' => 'approved']);
         $booking = Pengajuan::create([
             'code' => 'AUTO-RENTAL', 'buyer_id' => $buyer->id, 'product_id' => $product->id, 'tipe' => 'ruangan',
-            'status' => 'Lunas', 'total' => 100, 'rental_start' => now()->subHour(), 'rental_end' => now()->addHour(),
+            'status' => 'Lunas', 'total' => 100, 'rental_start' => now('Asia/Jakarta')->subHour()->format('Y-m-d H:i:s'), 'rental_end' => now('Asia/Jakarta')->addHour()->format('Y-m-d H:i:s'),
         ]);
         $order = \App\Models\Order::create(['order_number' => 'AUTO-RENTAL', 'pengajuan_id' => $booking->id, 'buyer_id' => $buyer->id, 'status' => 'lunas', 'subtotal' => 100, 'tax_amount' => 0, 'total' => 100]);
 
@@ -34,7 +34,7 @@ class ScheduleNotificationRegressionTest extends TestCase
         $this->assertSame('diproses', $order->fresh()->status);
         $this->assertNotNull($booking->fresh()->rental_started_at);
 
-        $booking->update(['rental_end' => now()->subMinute()]);
+        $booking->update(['rental_end' => now('Asia/Jakarta')->subMinute()->format('Y-m-d H:i:s')]);
         $this->artisan('pengajuan:advance-rentals')->assertSuccessful();
         $this->assertSame('Selesai', $booking->fresh()->status);
         $this->assertSame('selesai', $order->fresh()->status);
@@ -45,7 +45,7 @@ class ScheduleNotificationRegressionTest extends TestCase
     public function test_automatic_rental_ignores_upcoming_and_reschedule_required_bookings(): void
     {
         $buyer = User::factory()->customer()->create();
-        foreach ([['UPCOMING', now()->addHour(), now()->addHours(2), false], ['RESCHEDULE', now()->subHour(), now()->addHour(), true]] as [$code, $start, $end, $reschedule]) {
+        foreach ([['UPCOMING', now('Asia/Jakarta')->addHour()->format('Y-m-d H:i:s'), now('Asia/Jakarta')->addHours(2)->format('Y-m-d H:i:s'), false], ['RESCHEDULE', now('Asia/Jakarta')->subHour()->format('Y-m-d H:i:s'), now('Asia/Jakarta')->addHour()->format('Y-m-d H:i:s'), true]] as [$code, $start, $end, $reschedule]) {
             $booking = Pengajuan::create(['code' => $code, 'buyer_id' => $buyer->id, 'tipe' => 'ruangan', 'status' => 'Lunas', 'total' => 100, 'rental_start' => $start, 'rental_end' => $end, 'reschedule_required' => $reschedule]);
             $this->artisan('pengajuan:advance-rentals')->assertSuccessful();
             $this->assertSame('Lunas', $booking->fresh()->status);

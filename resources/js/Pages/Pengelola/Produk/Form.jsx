@@ -231,11 +231,12 @@ export default function PengelolaProdukForm({ auth, categories = [], item = null
             <Head title={`${isEdit ? 'Ubah' : 'Tambah'} Produk · PNJ Prime`} />
             <FadeIn>
                 <div className="max-w-7xl mx-auto space-y-6 pb-12">
-                    <div className="flex items-center justify-between bg-white p-6 rounded-2xl border border-[var(--color-border)] shadow-sm">
+                    <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-card sm:p-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[var(--color-gold)] via-[var(--color-accent)] to-[var(--color-gold)]" aria-hidden />
                         <div>
                             <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 mb-2">Admin Pengelola Unit</span>
-                            <h1 className="text-xl font-bold text-[var(--color-ink)]">{isEdit ? 'Ubah Informasi Produk Riset' : 'Daftarkan Produk / Inovasi Baru'}</h1>
-                            <p className="text-xs text-[var(--color-muted)] mt-1">Lengkapi spesifikasi teknis dan rincian inovasi untuk diajukan ke kurator RTPU.</p>
+                            <h1 className="font-display text-[28px] font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">{isEdit ? 'Ubah Informasi Produk Riset' : 'Daftarkan Produk / Inovasi Baru'}</h1>
+                            <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-muted)]">Lengkapi spesifikasi teknis dan rincian inovasi untuk diajukan ke kurator RTPU.</p>
                         </div>
                         <a
                             href={route('pengelola.produk.index')}

@@ -5,7 +5,7 @@ import '@testing-library/jest-dom';
 globalThis.route = (name, params) => {
     if (name === 'catalog.show') return `/catalog/${params}`;
     const known = [
-        'home', 'login', 'register', 'logout', 'dashboard',
+        'home', 'login', 'register', 'logout', 'dashboard', 'profile.edit', 'password.request',
         'catalog.index', 'catalog.show',
         'customer.pengajuan.index', 'customer.pengajuan.create', 'customer.pengajuan.show',
         'customer.pengajuan.edit', 'customer.pengajuan.bayar', 'customer.riwayat',

@@ -47,7 +47,7 @@ export default function P3mDashboard({ auth, stats = {}, daftar = [], recentActi
         <DashboardLayout title="Dashboard" activeKey="dashboard">
             <Head title="Dashboard · PNJ Prime" />
 
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between [&>div:first-child]:mb-0 [&>div:first-child]:w-full [&>div:first-child]:min-w-0 [&>div:first-child]:flex-1">
                 <PageHeader title="Dashboard" />
                 <button
                     type="button"

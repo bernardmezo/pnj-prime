@@ -25,7 +25,9 @@ class RentalInvoiceFrozenPriceTest extends TestCase
         $request->rental_billing_duration = 3;
         $request->rental_billing_unit = 'per_jam';
         $request->save();
-        $request->invoices()->create(['invoice_number' => 'INV-DURATION', 'status' => 'issued', 'subtotal' => 300, 'tax_rate_snapshot' => 0, 'tax_amount' => 0, 'total' => 300]);
+        $request->invoices()->create(['invoice_number' => 'INV-DURATION', 'status' => 'issued', 'subtotal' => 300, 'tax_rate_snapshot' => 0, 'tax_amount' => 0, 'total' => 300, 'request_snapshot' => ['rental_start' => $request->rental_start->format('Y-m-d H:i'), 'rental_end' => $request->rental_end->format('Y-m-d H:i'), 'rental_billing_duration' => 3, 'rental_billing_unit' => 'per_jam']]);
+        $request->rental_billing_duration = 6;
+        $request->save();
 
         foreach (['customer.pengajuan.invoice', 'customer.pengajuan.invoice.print'] as $route) {
             $this->actingAs($buyer)->get(route($route, $request))->assertOk()->assertSee('Durasi Sewa')->assertSee('3 jam');

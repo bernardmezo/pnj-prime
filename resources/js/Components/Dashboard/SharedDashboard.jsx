@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Inbox, Search } from 'lucide-react';
 import SpeedLines from '@/Components/SpeedLines';
@@ -44,18 +44,29 @@ export const TOKENS = {
  * NO role names or role labels.
  */
 export function PageHeader({ title = 'Dashboard', subtitle }) {
-    const today = (() => {
-        try {
-            return new Date().toLocaleDateString('id-ID', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-            });
-        } catch {
-            return 'Kamis, 29 Oktober 2026';
-        }
-    })();
+    const [now, setNow] = useState(() => new Date());
+
+    useEffect(() => {
+        if (subtitle != null) return undefined;
+        setNow(new Date());
+        const timer = setInterval(() => setNow(new Date()), 1000);
+        return () => clearInterval(timer);
+    }, [subtitle]);
+
+    const today = now.toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
+    const time = now.toLocaleTimeString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+    });
 
     return (
         <div className="relative mb-8 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-white shadow-card p-6 sm:p-7">
@@ -69,7 +80,7 @@ export function PageHeader({ title = 'Dashboard', subtitle }) {
                         {title}
                     </h1>
                     <p className="mt-1.5 max-w-xl text-sm text-[var(--color-muted)]">
-                        {subtitle ?? today}
+                        {subtitle ?? `${today} · ${time} WIB`}
                     </p>
                 </div>
                 <div className="hidden sm:block" aria-hidden>

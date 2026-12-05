@@ -67,6 +67,56 @@ class PreorderBluInvoiceTest extends TestCase
         return [$request, $actor, $buyer, $owner, $bank, $data];
     }
 
+    public function test_preorder_frozen_addons_are_charged_once_through_payment(): void
+    {
+        Storage::fake('local');
+        Notification::fake();
+        [$request, $actor, $buyer, , $bank, $data] = $this->requestFixture();
+        $request->opsi()->create(['jenis' => 'addon', 'nama' => 'Frozen addon', 'harga' => 30, 'satuan' => 'flat', 'qty' => 2, 'subtotal' => 60]);
+        $service = app(InvoiceService::class);
+        $invoice = $service->preparePreorder($request, $actor, $data);
+        $this->assertSame(270, $invoice->subtotal);
+        $this->assertSame(27, $invoice->tax_amount);
+        $this->assertSame(25000, $invoice->shipping_amount);
+        $this->assertSame(25298, $invoice->total);
+        $this->assertSame(270, (int) $invoice->lines()->sum('amount'));
+        $service->approvePreorder($request, $actor);
+        $order = $request->fresh()->order;
+        $this->assertSame(270, (int) $order->items()->sum('subtotal'));
+        $this->assertSame(25000, (int) $order->shipping_amount);
+        $this->assertSame($invoice->total, $order->total);
+        $payment = app(ManualPreorderPayment::class);
+        $payment->upload($request, $buyer, $bank->id, UploadedFile::fake()->image('proof.jpg'));
+        $payment->verify(PaymentProof::where('order_id', $order->id)->firstOrFail(), $actor);
+        $this->assertSame('paid', $invoice->fresh()->status);
+        $this->assertSame(25298, $invoice->fresh()->total);
+    }
+
+    public function test_modified_option_snapshot_blocks_new_draft_issuance(): void
+    {
+        [$request, $actor, , , , $data] = $this->requestFixture('Ambil di PNJ');
+        $option = $request->opsi()->create(['jenis' => 'addon', 'nama' => 'Addon', 'harga' => 30, 'satuan' => 'flat', 'qty' => 1, 'subtotal' => 30]);
+        app(InvoiceService::class)->preparePreorder($request, $actor, $data);
+        $option->update(['subtotal' => 40]);
+        $this->expectException(ValidationException::class);
+        app(InvoiceService::class)->approvePreorder($request, $actor);
+    }
+
+    public function test_legacy_draft_remains_unchanged_on_issuance(): void
+    {
+        Notification::fake();
+        [$request, $actor, , , , $data] = $this->requestFixture('Ambil di PNJ');
+        $invoice = app(InvoiceService::class)->preparePreorder($request, $actor, $data);
+        $snapshot = $invoice->request_snapshot;
+        unset($snapshot['options']);
+        $invoice->update(['request_snapshot' => $snapshot]);
+        $request->opsi()->create(['jenis' => 'addon', 'nama' => 'Legacy addon', 'harga' => 30, 'satuan' => 'flat', 'qty' => 1, 'subtotal' => 30]);
+        app(InvoiceService::class)->approvePreorder($request, $actor);
+        $this->assertSame(210, $invoice->fresh()->subtotal);
+        $this->assertSame(1, $invoice->lines()->count());
+        $this->assertSame(232, $request->fresh()->order->total);
+    }
+
     public function test_customer_cannot_change_request_after_draft(): void
     {
         [$request, $actor, $buyer, , , $data] = $this->requestFixture();

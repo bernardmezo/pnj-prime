@@ -13,7 +13,7 @@ export default function Edit({ auth, mustVerifyEmail, status }) {
             <p className="mb-2 text-sm font-semibold" style={{ color: 'var(--color-accent)' }}>
                 {roleLabel(auth?.user?.role)}
             </p>
-            <h1 className="font-display text-2xl font-bold sm:text-3xl" style={{ color: 'var(--color-ink)' }}>
+            <h1 className={`font-display font-bold ${['admin_rtpu', 'admin_p3m', 'direktur', 'dosen_peneliti', 'mahasiswa'].includes(auth?.user?.role) ? 'text-[28px] tracking-tight sm:text-3xl' : 'text-2xl sm:text-3xl'}`} style={{ color: 'var(--color-ink)' }}>
                 Profil Saya
             </h1>
             <p className="mb-6 mt-2 max-w-xl text-sm" style={{ color: 'var(--color-muted)' }}>

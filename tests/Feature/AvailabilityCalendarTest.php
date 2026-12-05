@@ -89,6 +89,45 @@ class AvailabilityCalendarTest extends TestCase
         $this->assertSame('2029-12-01', $p->fresh()->tanggal->format('Y-m-d'));
     }
 
+    public function test_service_submission_rejects_friday_when_friday_is_not_operational(): void
+    {
+        $this->service->update(['meta' => array_merge($this->service->meta, ['operational_days' => [1, 2, 3, 4]])]);
+        $this->actingAs($this->customer)->post(route('customer.pengajuan.store'), [
+            'tipe' => 'jasa', 'product_id' => $this->service->id, 'tanggal' => '2030-01-04',
+        ])->assertSessionHasErrors('jadwal');
+        $this->assertDatabaseCount('pengajuan', 0);
+    }
+
+    public function test_service_edit_rejects_changed_non_operational_date_but_keeps_existing_date(): void
+    {
+        $this->service->update(['meta' => array_merge($this->service->meta, ['operational_days' => [1, 2, 3, 4]])]);
+        $p = Pengajuan::create([
+            'code' => 'PNJ-EDIT-DAY', 'buyer_id' => $this->customer->id, 'product_id' => $this->service->id,
+            'tipe' => 'jasa', 'status' => 'Diajukan', 'total' => 500000, 'tanggal' => '2030-01-03',
+        ]);
+        $this->actingAs($this->customer)->patch(route('customer.pengajuan.update', $p), [
+            'tanggal' => '2030-01-04',
+        ])->assertSessionHasErrors('jadwal');
+        $this->assertSame('2030-01-03', $p->fresh()->tanggal->format('Y-m-d'));
+    }
+
+    public function test_service_submission_rejects_academic_closure(): void
+    {
+        AcademicCalendarDate::create(['date' => '2030-01-04', 'type' => 'academic_closed', 'title' => 'Libur']);
+        $this->actingAs($this->customer)->post(route('customer.pengajuan.store'), [
+            'tipe' => 'jasa', 'product_id' => $this->service->id, 'tanggal' => '2030-01-04',
+        ])->assertSessionHasErrors('jadwal');
+        $this->assertDatabaseCount('pengajuan', 0);
+    }
+
+    public function test_service_submission_accepts_operational_friday(): void
+    {
+        $this->actingAs($this->customer)->post(route('customer.pengajuan.store'), [
+            'tipe' => 'jasa', 'product_id' => $this->service->id, 'tanggal' => '2030-01-04',
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('pengajuan', 1);
+    }
+
     public function test_operational_days_and_hours_are_saved_for_services(): void
     {
         $this->actingAs($this->owner)->post(route('pengelola.produk.store'), [

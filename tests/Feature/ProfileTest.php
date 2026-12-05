@@ -81,7 +81,7 @@ class ProfileTest extends TestCase
             'email' => $user->email,
             'institution' => 'PT Maju Jaya',
             'penanggung_jawab' => 'Budi',
-            'npwp_perusahaan' => '01.234.567.8-901.000',
+            'npwp_perusahaan' => '012345678901000',
             'bidang_usaha' => 'Teknik',
             // kunci jenis lain tidak boleh masuk
             'nomor_mou_pks' => 'MOU-1',
@@ -90,7 +90,7 @@ class ProfileTest extends TestCase
         $user->refresh();
         $this->assertSame('PT Maju Jaya', $user->institution);
         $this->assertSame('Budi', $user->meta['penanggung_jawab']);
-        $this->assertSame('01.234.567.8-901.000', $user->meta['npwp_perusahaan']);
+        $this->assertSame('012345678901000', $user->meta['npwp_perusahaan']);
         $this->assertSame('Teknik', $user->meta['bidang_usaha']);
         $this->assertSame('jangan hilang', $user->meta['catatan_lain']);
         $this->assertArrayNotHasKey('nomor_mou_pks', $user->meta);

@@ -20,11 +20,11 @@ class DashboardController extends Controller
         $allPengajuan = Pengajuan::with(['product', 'buyer'])->get();
 
         $pendingProductsCount = Product::whereIn('curation_status', ['pending', 'verified'])->count();
-        $menungguVerifikasi = $allPengajuan->whereIn('status', ['Diajukan', 'Menunggu Invoice'])->count() + $pendingProductsCount;
+        $menungguVerifikasi = $allPengajuan->whereIn('status', ['Diajukan', 'Menunggu Invoice'])->count();
         $verificationQueues = collect([
             ['key' => 'akun', 'label' => 'Verifikasi akun', 'count' => User::whereIn('role', ['admin_pengelola', 'admin_jurusan', 'admin_p3m'])->where('account_status', 'pending')->count(), 'route' => 'rtpu.verify.akun'],
-            ['key' => 'layanan', 'label' => 'Verifikasi layanan dan katalog', 'count' => $menungguVerifikasi, 'route' => 'rtpu.verify.layanan'],
-            ['key' => 'produk', 'label' => 'Verifikasi produk unggulan', 'count' => ProdukUnggulan::where('status', 'Diajukan')->count(), 'route' => 'rtpu.verify.produk'],
+            ['key' => 'layanan', 'label' => 'Verifikasi layanan', 'count' => $menungguVerifikasi, 'route' => 'rtpu.verify.layanan'],
+            ['key' => 'produk', 'label' => 'Verifikasi produk unggulan', 'count' => ProdukUnggulan::where('status', 'Diajukan')->count() + $pendingProductsCount, 'route' => 'rtpu.verify.produk'],
             ['key' => 'pembayaran', 'label' => 'Verifikasi pembayaran', 'count' => Payment::where('status', 'pending')->count() + PaymentProof::where('verification_status', 'pending')->count(), 'route' => 'rtpu.verify.bayar', 'description' => 'Termasuk pembayaran Midtrans yang masih menunggu dan bukti transfer manual.'],
         ])->map(fn ($queue) => [...$queue, 'url' => route($queue['route'])]);
         $menungguBayar = $allPengajuan->where('status', 'Menunggu Pembayaran')->count();
@@ -142,8 +142,8 @@ class DashboardController extends Controller
                     'tipe' => $p->tipe ?? 'jasa',
                     'total' => (int) ($p->total ?? 0),
                     'total_formatted' => $p->total ? 'Rp '.number_format($p->total, 0, ',', '.') : '-',
-                    'date' => optional($p->created_at)->format('Y-m-d'),
-                    'time' => optional($p->created_at)->format('H:i'),
+                    'date' => \App\Support\EventTimestamp::format($p->created_at, 'Y-m-d'),
+                    'time' => \App\Support\EventTimestamp::format($p->created_at, 'H:i'),
                     'status' => $status,
                     'action' => $action,
                 ];

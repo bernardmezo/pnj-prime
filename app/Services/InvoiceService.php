@@ -54,9 +54,14 @@ class InvoiceService
                 }
                 $shipping = $rate['amount'];
             }
+            $options = $pengajuan->opsi()->orderBy('id')->get();
+            if ($options->contains(fn ($option) => $option->subtotal === null || $option->subtotal < 0)) {
+                throw ValidationException::withMessages(['invoice' => 'Subtotal opsi pengajuan tidak valid.']);
+            }
+            $optionTotal = (int) $options->sum('subtotal');
             $amounts = null;
             for ($unique = 1; $unique <= 999; $unique++) {
-                $candidate = PreorderInvoiceMoney::calculate((int) $data['unit_price'], $quantity, (string) $data['tax_rate'], $shipping, $unique);
+                $candidate = PreorderInvoiceMoney::calculate((int) $data['unit_price'], $quantity, (string) $data['tax_rate'], $shipping, $unique, $optionTotal);
                 if (! Invoice::whereNotNull('bank_snapshot')->whereIn('status', ['draft', 'issued'])->where('total', $candidate['total'])->exists()) {
                     $amounts = $candidate;
                     break;
@@ -68,14 +73,22 @@ class InvoiceService
             $invoice = Invoice::create(array_merge($amounts, [
                 'invoice_number' => $this->generateInvoiceNumber($pengajuan),
                 'pengajuan_id' => $pengajuan->id, 'issued_by' => $issuer->id,
-                'request_snapshot' => $this->preorderRequestSnapshot($pengajuan),
+                'request_snapshot' => $this->preorderRequestSnapshot($pengajuan) + ['options' => $options->map->only(['id', 'nama', 'harga', 'satuan', 'qty', 'subtotal'])->all()],
                 'issued_at' => now(), 'due_at' => Carbon::parse($data['due_date'])->endOfDay(),
                 'tax_rate_snapshot' => $data['tax_rate'], 'status' => 'draft', 'notes' => $data['notes'] ?? null,
                 'bank_snapshot' => ['id' => $bank->id, 'name' => $bank->nama, 'account' => $bank->rekening, 'holder' => $bank->holder, 'instructions' => $bank->instruksi],
             ]));
             $invoice->lines()->create(['item_type' => 'product', 'item_id' => $pengajuan->product_id,
                 'description' => $pengajuan->product->name, 'quantity' => $quantity,
-                'unit_price' => (int) $data['unit_price'], 'amount' => $amounts['subtotal']]);
+                'unit_price' => (int) $data['unit_price'], 'amount' => (int) $data['unit_price'] * $quantity]);
+            foreach ($options as $option) {
+                if ((int) $option->subtotal === 0) {
+                    continue;
+                }
+                $invoice->lines()->create(['item_type' => 'custom', 'item_id' => null,
+                    'description' => $option->nama, 'quantity' => 1,
+                    'unit_price' => (int) $option->subtotal, 'amount' => (int) $option->subtotal]);
+            }
             $pengajuan->pushHistory('Diajukan', 'Draf invoice BLU disiapkan: '.$invoice->invoice_number, $issuer->name);
             $pengajuan->save();
 
@@ -188,7 +201,14 @@ class InvoiceService
             if (! $invoice || ! $invoice->bank_snapshot || $invoice->due_at?->isPast()) {
                 throw ValidationException::withMessages(['invoice' => 'Siapkan invoice BLU dengan jatuh tempo yang berlaku sebelum menyetujui sewa.']);
             }
-            if ($invoice->request_snapshot != $this->rentalRequestSnapshot($pengajuan)) {
+            $snapshot = $this->rentalRequestSnapshot($pengajuan);
+            // Older drafts predate these fields; compare only fields they captured.
+            foreach (['rental_billing_duration', 'rental_billing_unit', 'jadwal_mulai', 'jadwal_selesai'] as $field) {
+                if (! array_key_exists($field, $invoice->request_snapshot ?? [])) {
+                    unset($snapshot[$field]);
+                }
+            }
+            if ($invoice->request_snapshot != $snapshot) {
                 throw ValidationException::withMessages(['invoice' => 'Data pengajuan berubah. Batalkan draf dan siapkan invoice baru.']);
             }
 
@@ -226,6 +246,10 @@ class InvoiceService
             'quantity' => (int) ($pengajuan->jumlah ?: 1),
             'rental_start' => $pengajuan->rental_start?->format('Y-m-d H:i'),
             'rental_end' => $pengajuan->rental_end?->format('Y-m-d H:i'),
+            'rental_billing_duration' => $pengajuan->rental_billing_duration,
+            'rental_billing_unit' => $pengajuan->rental_billing_unit,
+            'jadwal_mulai' => $pengajuan->jadwal_mulai?->format('Y-m-d H:i'),
+            'jadwal_selesai' => $pengajuan->jadwal_selesai?->format('Y-m-d H:i'),
             'renter_data' => $pengajuan->renter_data ?? [],
             'need' => $pengajuan->keperluan,
             'subtotal' => $pengajuan->total,
@@ -243,7 +267,11 @@ class InvoiceService
             if (! $invoice || ! $invoice->bank_snapshot || $invoice->due_at->isPast()) {
                 throw ValidationException::withMessages(['invoice' => 'Siapkan invoice BLU dengan jatuh tempo yang berlaku sebelum menyetujui pre-order.']);
             }
-            if ($invoice->request_snapshot != $this->preorderRequestSnapshot($pengajuan)) {
+            $snapshot = $this->preorderRequestSnapshot($pengajuan);
+            if (array_key_exists('options', $invoice->request_snapshot ?? [])) {
+                $snapshot['options'] = $pengajuan->opsi()->orderBy('id')->get()->map->only(['id', 'nama', 'harga', 'satuan', 'qty', 'subtotal'])->all();
+            }
+            if ($invoice->request_snapshot != $snapshot) {
                 throw ValidationException::withMessages(['invoice' => 'Data pengajuan berubah. Batalkan draf dan siapkan invoice baru.']);
             }
             $this->workflow->transition($pengajuan, 'Menunggu Pembayaran', 'Invoice BLU diterbitkan: '.$invoice->invoice_number, $issuer->name);
@@ -251,9 +279,16 @@ class InvoiceService
             $order = $pengajuan->order;
             $order->update(['subtotal' => $invoice->subtotal, 'tax_rate_id' => null,
                 'tax_rate_snapshot' => $invoice->tax_rate_snapshot, 'tax_name_snapshot' => 'Pajak barang',
-                'tax_amount' => $invoice->tax_amount, 'total' => $invoice->total]);
-            $line = $invoice->lines()->firstOrFail();
-            $order->items()->update(['unit_price' => $line->unit_price, 'quantity' => $line->quantity, 'subtotal' => $line->amount]);
+                'tax_amount' => $invoice->tax_amount, 'shipping_amount' => $invoice->shipping_amount, 'total' => $invoice->total]);
+            $lines = $invoice->lines()->orderBy('id')->get();
+            if ($lines->isEmpty() || (int) $lines->sum('amount') !== (int) $invoice->subtotal) {
+                throw ValidationException::withMessages(['invoice' => 'Rincian invoice tidak sesuai subtotal.']);
+            }
+            $order->items()->delete();
+            foreach ($lines as $line) {
+                $order->items()->create(['product_id' => $pengajuan->product_id, 'product_name' => $line->description,
+                    'unit_price' => $line->unit_price, 'quantity' => $line->quantity, 'subtotal' => $line->amount]);
+            }
             $pengajuan->update(['total' => $invoice->total]);
             $invoice->update(['order_id' => $order->id, 'status' => 'issued', 'issued_at' => now()]);
             $pengajuan->buyer->notify(new PreorderInvoiceIssued($invoice));

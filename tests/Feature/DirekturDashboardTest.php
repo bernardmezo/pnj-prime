@@ -236,7 +236,8 @@ class DirekturDashboardTest extends TestCase
 
     public function test_accounts_are_aggregate_only_without_personal_data(): void
     {
-        User::factory()->customer()->count(3)->create(['name' => 'RAHASIA NAMA', 'email' => 'rahasia@example.com']);
+        User::factory()->customer()->create(['name' => 'RAHASIA NAMA', 'email' => 'rahasia@example.com']);
+        User::factory()->customer()->count(2)->create();
 
         $data = app(\App\Services\DirekturSummaryService::class)->summary(now()->subMonth(), now());
         $json = json_encode($data);

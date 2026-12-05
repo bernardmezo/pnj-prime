@@ -8,7 +8,7 @@ export default function KatalogPengelola({ products = [] }) {
         <DashboardLayout title="Katalog Produk Saya" activeKey="catalog">
             <Head title="Katalog Produk Saya · PNJ Prime" />
             <FadeIn>
-                <div className="mb-6 border-b border-[var(--color-border)] pb-5"><h1 className="font-display text-2xl font-bold sm:text-3xl">Katalog Produk Saya</h1><p className="mt-2 text-sm text-[var(--color-muted)]">Produk yang Anda ajukan, jumlah unit terjual, dan sisa stok berdasarkan pesanan yang sudah dibayar.</p></div>
+                <PageHeader title="Katalog Produk Saya" desc="Produk yang Anda ajukan, jumlah unit terjual, dan sisa stok berdasarkan pesanan yang sudah dibayar." />
                 {products.length === 0 ? <EmptyState icon={Package} title="Belum ada produk" desc="Produk yang Anda ajukan akan tampil di sini." /> : (
                     <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         {products.map((product) => {

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 /**
  * Tabs — pill tabs dengan tab aktif yang menggunakan skew tipis pada wadah,
@@ -13,10 +13,19 @@ import { useState } from 'react';
  */
 export default function Tabs({ tabs = [], defaultIndex = 0, onChange, children }) {
     const [active, setActive] = useState(defaultIndex);
+    const id = useId();
 
-    const handle = (i) => {
+    const handle = (i, focus = false) => {
         setActive(i);
         if (onChange) onChange(i);
+        if (focus) document.getElementById(`${id}-tab-${i}`)?.focus();
+    };
+
+    const handleKeyDown = (event, i) => {
+        if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (i + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        handle(next, true);
     };
 
     const renderPanel = () => {
@@ -28,6 +37,7 @@ export default function Tabs({ tabs = [], defaultIndex = 0, onChange, children }
     return (
         <div className="w-full">
             <div
+                role="tablist"
                 className="flex gap-1 rounded-full border p-1"
                 style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
             >
@@ -38,6 +48,12 @@ export default function Tabs({ tabs = [], defaultIndex = 0, onChange, children }
                         <button
                             key={i}
                             type="button"
+                            role="tab"
+                            id={`${id}-tab-${i}`}
+                            aria-selected={isActive}
+                            aria-controls={`${id}-panel`}
+                            tabIndex={isActive ? 0 : -1}
+                            onKeyDown={(event) => handleKeyDown(event, i)}
                             onClick={() => handle(i)}
                             className={clsx(
                                 'relative flex-1 px-4 py-2 text-sm font-medium transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2',
@@ -54,9 +70,7 @@ export default function Tabs({ tabs = [], defaultIndex = 0, onChange, children }
                     );
                 })}
             </div>
-            {renderPanel() && (
-                <div className="mt-4">{renderPanel()}</div>
-            )}
+            <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${active}`} tabIndex={0} className="mt-4">{renderPanel()}</div>
         </div>
     );
 }

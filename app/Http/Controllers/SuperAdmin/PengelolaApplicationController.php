@@ -32,8 +32,8 @@ class PengelolaApplicationController extends Controller
                 'sk_document_path' => $app->sk_document_path,
                 'status' => $app->status,
                 'notes' => $app->notes,
-                'created_at' => optional($app->created_at)->format('Y-m-d H:i'),
-                'verified_at' => optional($app->verified_at)->format('Y-m-d H:i'),
+                'created_at' => \App\Support\EventTimestamp::format($app->created_at, 'Y-m-d H:i'),
+                'verified_at' => \App\Support\EventTimestamp::format($app->verified_at, 'Y-m-d H:i'),
                 'verifier_name' => $app->verifier?->name,
             ]);
 

@@ -7,7 +7,7 @@ vi.mock('@inertiajs/react', () => {
     const strip = ({ method, as, data, preserveScroll, preserveState, replace, only, except, ...rest }) => rest;
     return {
         Head: ({ children }) => React.createElement(React.Fragment, null, children),
-        Link: (props) => React.createElement('a', { ...strip(props), href: props.href }),
+        Link: React.forwardRef((props, ref) => React.createElement('a', { ...strip(props), href: props.href, ref })),
         router: { visit: vi.fn(), get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn(), reload: vi.fn() },
         usePage: () => ({ props: {} }),
         useForm: (initial = {}) => {
@@ -42,7 +42,7 @@ describe('migrated pages use the UI kit', () => {
         render(<PublicHeader auth={{ user: { id: 1, name: 'Siti Rahma', role: 'customer' } }} />);
 
         await user.click(screen.getByRole('button', { name: /siti rahma/i }));
-        expect(screen.getByRole('menuitem', { name: 'Ajukan Layanan' })).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', { name: 'Pengajuan Saya' })).toBeInTheDocument();
 
         await user.click(screen.getByRole('menuitem', { name: 'Keluar' }));
         expect(router.post).toHaveBeenCalledWith('/logout');
@@ -53,7 +53,8 @@ describe('migrated pages use the UI kit', () => {
         const { default: Register } = await import('@/Pages/Auth/Register.jsx');
         render(<Register />);
 
-        await user.click(screen.getByRole('button', { name: /jenis pengguna/i }));
+        await user.click(screen.getByRole('tab', { name: 'Pengguna Eksternal' }));
+        await user.click(screen.getByRole('button', { name: /anda adalah/i }));
         await user.click(screen.getByRole('option', { name: 'Industri/Perusahaan' }));
 
         expect(document.querySelector('input[name="user_type"]')).toHaveValue('Industri/Perusahaan');

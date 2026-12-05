@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import Create from '../Pages/Customer/Pengajuan/Create';
 
 const mocks = vi.hoisted(() => ({ post: vi.fn(), errors: {} }));
@@ -9,7 +9,8 @@ vi.mock('@inertiajs/react', () => ({
     router: { post: mocks.post, visit: vi.fn() }, usePage: () => ({ props: { errors: mocks.errors } }),
     useForm: (initial) => {
         const [data, update] = useState(initial);
-        return { data, setData: (key, value) => update((prev) => typeof key === 'function' ? key(prev) : { ...prev, [key]: value }), processing: false, errors: {}, reset: vi.fn() };
+        const [errors, setError] = useState({});
+        return { data, setData: (key, value) => update((prev) => typeof key === 'function' ? key(prev) : { ...prev, [key]: value }), processing: false, errors, setError, clearErrors: () => setError({}), reset: vi.fn() };
     },
 }));
 vi.mock('../Layouts/PublicLayout', () => ({ default: ({ children }) => <main>{children}</main> }));
@@ -22,9 +23,11 @@ const selected = { product_id: 1, tipe: 'ruangan', name: 'Aula', satuan: 'per_ja
 it('shows server validation including nested renter errors and keeps entered data', () => {
     mocks.errors = { 'renter_data.ktp_number': 'NIK harus 16 karakter.', rental_start: 'Waktu mulai wajib diisi.' };
     render(<Create auth={{}} selected={selected} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Kirim Pengajuan' }));
+    act(() => mocks.post.mock.calls.at(-1)[2].onError(mocks.errors));
     fireEvent.change(screen.getByLabelText('Nama Instansi / Perorangan'), { target: { value: 'Test' } });
     expect(screen.getByText('NIK harus 16 karakter.')).toBeTruthy();
-    expect(screen.getByText(/Waktu mulai wajib diisi/)).toBeTruthy();
+    expect(screen.getAllByText(/Waktu mulai wajib diisi/).length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Nama Instansi / Perorangan').value).toBe('Test');
 });
 it('submits the hourly rental schedule and renter data', () => {

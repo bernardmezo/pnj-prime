@@ -53,6 +53,34 @@ class ProductCurationTest extends TestCase
         ]);
     }
 
+    public function test_rtpu_catalog_review_receives_saved_form_details(): void
+    {
+        $product = Product::create([
+            'category_id' => $this->category->id, 'owner_id' => $this->pengelola->id,
+            'name' => 'Produk rinci', 'slug' => 'produk-rinci', 'target_audience' => 'internal_pnj',
+            'base_price' => 50000, 'cost_price' => 25000, 'final_price' => 50000, 'stock' => 0,
+            'thumbnail' => 'products/main.jpg', 'images' => ['products/other.jpg'],
+            'video_url' => 'https://example.com/video', 'video_path' => 'products/video.mp4',
+            'short_description' => 'Ringkasan uji', 'description' => 'Spesifikasi uji',
+            'meta' => ['weight' => 700, 'length' => 12, 'width' => 8, 'height' => 4, 'availability_status' => 'preorder', 'preorder_duration' => '5 hari'],
+            'curation_status' => 'pending', 'is_active' => false,
+        ]);
+        $product->opsi()->create(['jenis' => 'addon', 'nama' => 'Tas uji', 'deskripsi' => 'Tas tambahan', 'foto' => 'opsi/tas.jpg', 'harga' => 3000, 'satuan' => 'per_unit', 'qty_min' => 1, 'qty_max' => 3, 'stok' => 0, 'aktif' => false, 'urutan' => 0, 'sumber' => 'pengelola']);
+
+        $this->actingAs($this->adminRtpu)->get(route('rtpu.verify.produk'))->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Rtpu/Verifikasi/Produk')
+                ->where('products.0.product_detail.cost_price', 25000)
+                ->where('products.0.product_detail.target_audience', 'internal_pnj')
+                ->where('products.0.product_detail.images.0', 'products/other.jpg')
+                ->where('products.0.product_detail.video_path', 'products/video.mp4')
+                ->where('products.0.product_detail.video_url', 'https://example.com/video')
+                ->where('products.0.product_detail.meta.weight', 700)
+                ->where('products.0.product_detail.stock', 0)
+                ->where('products.0.product_detail.opsi.0.nama', 'Tas uji')
+                ->where('products.0.product_detail.opsi.0.aktif', false));
+        $this->assertArrayNotHasKey('cost_price', $product->toArray());
+    }
+
     public function test_rtpu_badge_counts_only_produk_unggulan_shown_on_page(): void
     {
         Product::create([
@@ -76,7 +104,8 @@ class ProductCurationTest extends TestCase
             ->get(route('rtpu.verify.produk'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('pending_counts.menunggu_rtpu_produk', 1)
+                ->where('pending_counts.menunggu_rtpu_produk', 3)
+                ->has('products', 3)
                 ->where('pending_counts.persetujuan_final_produk', 2)
                 ->where('products.0.code', 'PU-BADGE-1'));
     }
@@ -97,10 +126,10 @@ class ProductCurationTest extends TestCase
                 ->where('pending_counts.persetujuan_final_produk', 3)->has('products', 3));
         $this->actingAs($this->adminRtpu)->get(route('rtpu.verify.produk'))
             ->assertOk()->assertInertia(fn ($page) => $page
-                ->where('pending_counts.menunggu_rtpu_produk', 0)->has('products', 0));
+                ->where('pending_counts.menunggu_rtpu_produk', 3)->has('products', 3));
         $this->get(route('rtpu.verify.layanan'))
             ->assertOk()->assertInertia(fn ($page) => $page
-                ->where('pending_counts.menunggu_verifikasi', 3)->has('antrean', 3));
+                ->where('pending_counts.menunggu_verifikasi', 0)->has('antrean', 0));
 
         $buyer = User::factory()->create(['role' => 'customer']);
         \App\Models\Pengajuan::create([
@@ -109,7 +138,7 @@ class ProductCurationTest extends TestCase
         ]);
         $this->get(route('rtpu.verify.layanan'))
             ->assertOk()->assertInertia(fn ($page) => $page
-                ->where('pending_counts.menunggu_verifikasi', 4)->has('antrean', 4));
+                ->where('pending_counts.menunggu_verifikasi', 1)->has('antrean', 1));
     }
 
     public function test_cost_price_is_available_to_reviewers_but_hidden_from_default_serialization(): void
@@ -215,22 +244,33 @@ class ProductCurationTest extends TestCase
 
         $product = Product::where('name', 'Uji alur katalog')->firstOrFail();
         $this->assertSame('draft', $product->curation_status);
-        $this->actingAs($this->adminRtpu)->get(route('rtpu.verify.layanan'))
-            ->assertOk()->assertInertia(fn ($page) => $page->has('antrean', 0));
-
         $this->actingAs($this->pengelola)->post(route('pengelola.produk.submit', $product))->assertRedirect();
-        $this->assertSame('pending', $product->fresh()->curation_status);
-        $this->actingAs($this->adminRtpu)->get(route('rtpu.verify.layanan'))
-            ->assertOk()->assertInertia(fn ($page) => $page->has('antrean', 1)
-                ->where('antrean.0.id', 'prod-'.$product->id)->where('antrean.0.layanan', 'Uji alur katalog'));
-        $this->get(route('rtpu.verify.layanan.show', 'prod-'.$product->id))
-            ->assertOk()->assertInertia(fn ($page) => $page->where('selected.id', 'prod-'.$product->id));
-        $this->actingAs($this->pengelola)->patch(route('rtpu.verify.layanan.approve', 'prod-'.$product->id))->assertForbidden();
-        $this->assertSame('pending', $product->fresh()->curation_status);
-        $this->actingAs($this->adminRtpu)->patch(route('rtpu.verify.layanan.approve', 'prod-'.$product->id))->assertRedirect(route('rtpu.verify.layanan'));
+        $this->actingAs($this->adminRtpu)->get(route('rtpu.verify.produk'))
+            ->assertOk()->assertInertia(fn ($page) => $page->has('products', 1)->where('products.0.id', 'prod-'.$product->id));
+        $this->get(route('rtpu.verify.layanan'))->assertOk()->assertInertia(fn ($page) => $page->has('antrean', 0));
+        $this->get(route('rtpu.verify.layanan.show', 'prod-'.$product->id))->assertNotFound();
+        $this->actingAs($this->pengelola)->patch(route('rtpu.verify.produk.verify', 'prod-'.$product->id))->assertForbidden();
+        $this->actingAs($this->adminRtpu)->patch(route('rtpu.verify.produk.verify', 'prod-'.$product->id))->assertRedirect();
         $this->assertSame('approved', $product->fresh()->curation_status);
         $this->assertTrue((bool) $product->fresh()->is_active);
-        $this->get(route('rtpu.verify.layanan.show', 'prod-'.$product->id))->assertNotFound();
+        $this->patch(route('rtpu.verify.produk.verify', 'prod-'.$product->id))->assertStatus(422);
+
+    }
+
+    public function test_rtpu_can_reject_legacy_verified_catalog_product(): void
+    {
+        $product = Product::create([
+            'category_id' => $this->category->id, 'owner_id' => $this->pengelola->id,
+            'name' => 'Produk lama', 'slug' => 'produk-lama', 'base_price' => 100,
+            'final_price' => 100, 'curation_status' => 'verified', 'is_active' => false,
+        ]);
+        $url = route('rtpu.verify.produk.reject', 'prod-'.$product->id);
+        $this->actingAs($this->pengelola)->patch($url, ['catatan' => 'Perbaiki'])->assertForbidden();
+        $this->actingAs($this->adminRtpu)->patch($url, [])->assertSessionHasErrors('catatan');
+        $this->patch($url, ['catatan' => 'Perbaiki'])->assertRedirect();
+        $this->assertSame('rejected', $product->fresh()->curation_status);
+        $this->assertSame('Perbaiki', $product->fresh()->rejection_reason);
+        $this->patch($url, ['catatan' => 'Ulang'])->assertStatus(422);
     }
 
     public function test_pengelola_can_submit_product_for_curation(): void

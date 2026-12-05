@@ -38,7 +38,6 @@ export default function VerifikasiLayanan({ auth, antrean = [], selected = null,
         return () => controller.abort();
     }, [selected?.id, delivery, invoiceForm.data.shipping_courier]);
     const rows = antrean;
-    const katalogRows = rows.filter((row) => row.is_product);
     const pesananRows = rows.filter((row) => !row.is_product);
     const sel = selected;
     const [tarifJasa, setTarifJasa] = useState('');
@@ -77,38 +76,6 @@ export default function VerifikasiLayanan({ auth, antrean = [], selected = null,
                             ) : (
                                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                                     {pesananRows.map((p) => (
-                                    <Link
-                                        key={p.id}
-                                        href={route('rtpu.verify.layanan.show', p.id)}
-                                        className="block w-full rounded-2xl border p-5 text-left shadow-[var(--shadow-card)] transition duration-150 hover:border-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
-                                        style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}
-                                    >
-                                        <span className="flex items-center justify-between gap-2">
-                                            <span className="font-mono text-xs" style={{ color: 'var(--color-muted)' }}>{p.code}</span>
-                                            <StatusBadge status={p.status} label={p.status} />
-                                        </span>
-                                        <span className="mt-1 block truncate text-sm font-bold" style={{ color: 'var(--color-ink)' }}>
-                                            {p.layanan}
-                                        </span>
-                                        <span className="block text-xs" style={{ color: 'var(--color-muted)' }}>
-                                            {TYPE_LABEL[p.type]} · {p.customer} · {p.date}
-                                        </span>
-                                        <span className="mt-4 inline-flex rounded-full bg-[var(--color-accent)] px-4 py-2 text-xs font-semibold text-white">Lihat Detail &amp; Verifikasi</span>
-                                    </Link>
-                                    ))}
-                                </div>
-                            )}
-                        </section>
-                        <section aria-label="Antrean Kurasi Katalog">
-                            <h2 className="mb-1 text-sm font-semibold text-[var(--color-ink)]">
-                                Antrean Kurasi Katalog ({katalogRows.length})
-                            </h2>
-                            <p className="mb-3 text-xs text-[var(--color-muted)]">Pengajuan katalog Pengelola disetujui satu tahap oleh Admin RTPU atau Pimpinan RTPU.</p>
-                            {katalogRows.length === 0 ? (
-                                <p className="rounded-2xl border border-dashed p-5 text-sm text-[var(--color-muted)]">Tidak ada pengajuan katalog dari Pengelola yang menunggu kurasi.</p>
-                            ) : (
-                                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                                    {katalogRows.map((p) => (
                                     <Link
                                         key={p.id}
                                         href={route('rtpu.verify.layanan.show', p.id)}
@@ -262,7 +229,7 @@ export default function VerifikasiLayanan({ auth, antrean = [], selected = null,
                                             <p>Rincian pilihan saat pengajuan:</p>
                                             {(sel.rental_options ?? []).length ? sel.rental_options.map((option) => <p key={option.id}>{option.nama} · {option.qty} × {rupiah(option.harga)} / {option.satuan} · {rupiah(option.subtotal)}</p>) : <p>Tidak ada pilihan tambahan.</p>}
                                             <p className="text-xs text-[var(--color-muted)]">Pajak dihitung berdasarkan persentase yang dimasukkan saat verifikasi dan penerbitan invoice.</p>
-                                        </div> : <p className="text-xs text-[var(--color-muted)]">Harga per unit × {sel.qty || 1}. Pajak hanya atas barang. Nominal unik ditambahkan otomatis, bebas pajak.</p>}
+                                        </div> : <div className="space-y-2 text-sm"><p className="text-xs text-[var(--color-muted)]">Harga per unit × {sel.qty || 1}, ditambah subtotal opsi tersimpan. Pajak atas barang dan opsi; ongkir dan nominal unik bebas pajak.</p>{(sel.rental_options ?? []).map((option) => <p key={option.id}>{option.nama} · {rupiah(option.subtotal)}</p>)}</div>}
                                         {!bluBanks.length && <p role="alert">Rekening resmi belum tersedia. Masukkan rekening resmi institusi bertipe BLU yang aktif terlebih dahulu; jangan gunakan nomor contoh. <Link href={`${route('rtpu.metode')}?tambah=blu`} className="font-semibold text-[var(--color-accent)] underline">Tambah rekening resmi BLU di Metode Pembayaran</Link>.</p>}
                                         {sel.is_preorder && <label className="block text-sm">Harga barang per unit (Rp)<input required inputMode="numeric" className="mt-1 block w-full rounded-xl border-[var(--color-border)]" value={invoiceForm.data.unit_price === '' ? '' : Number(invoiceForm.data.unit_price).toLocaleString('id-ID')} onChange={(event) => invoiceForm.setData('unit_price', event.target.value.replace(/\D/g, '') === '' ? '' : Number(event.target.value.replace(/\D/g, '')))} /></label>}
                                         {sel.is_preorder && (delivery ? <div className="space-y-3">

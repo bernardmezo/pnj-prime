@@ -16,7 +16,7 @@ import {
     Users,
 } from 'lucide-react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
-import { Card, FadeIn, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ui';
+import { Card, FadeIn, PageHeader, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ui';
 import Checkbox from '@/Components/ui/Checkbox';
 import Switch from '@/Components/ui/Switch';
 import Modal from '@/Components/ui/Modal';
@@ -296,28 +296,20 @@ export default function HakAkses({ auth, fitur = [], matriks = {}, roleCounts = 
             <Head title="Hak Akses · PNJ Prime" />
             <FadeIn>
                 <div className="pb-24">
-                    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-                        <div className="max-w-2xl">
-                            <p className="mb-2 text-sm font-semibold" style={{ color: 'var(--color-accent)' }}>
-                                Super Admin
-                            </p>
-                            <h1 className="font-display text-2xl font-bold sm:text-3xl" style={{ color: 'var(--color-ink)' }}>
-                                Hak Akses
-                            </h1>
-                            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-muted)' }}>
-                                Atur izin setiap peran per fitur. Baris berasal dari daftar Kelola Fitur; perubahan
-                                disimpan bersama saat kamu menekan Simpan.
-                            </p>
-                        </div>
-                        <Link
-                            href={route('superadmin.fitur')}
-                            className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition"
-                            style={{ borderColor: 'var(--color-border)', color: 'var(--color-ink)', background: 'var(--color-bg)' }}
-                        >
-                            <LayoutList className="h-4 w-4" />
-                            Kelola Fitur
-                        </Link>
-                    </div>
+                    <PageHeader
+                        title="Hak Akses"
+                        desc="Atur izin setiap peran per fitur. Baris berasal dari daftar Kelola Fitur; perubahan disimpan bersama saat kamu menekan Simpan."
+                        actions={
+                            <Link
+                                href={route('superadmin.fitur')}
+                                className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition"
+                                style={{ borderColor: 'var(--color-border)', color: 'var(--color-ink)', background: 'var(--color-bg)' }}
+                            >
+                                <LayoutList className="h-4 w-4" />
+                                Kelola Fitur
+                            </Link>
+                        }
+                    />
 
                     <Accordion
                         title="Cara kerja hak akses"

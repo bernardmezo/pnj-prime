@@ -81,6 +81,12 @@ class RelationshipConformanceTest extends TestCase
         ]);
     }
 
+    private function issuedInvoice(Pengajuan $request, MetodePembayaran $bank): void
+    {
+        $order = $request->order()->create(['order_number' => 'ORD-'.uniqid(), 'buyer_id' => $request->buyer_id, 'subtotal' => 1000, 'total' => 1000, 'status' => 'menunggu_pembayaran']);
+        $request->invoices()->create(['invoice_number' => 'INV-'.uniqid(), 'order_id' => $order->id, 'issued_at' => now(), 'due_at' => now()->addDays(3), 'subtotal' => 1000, 'tax_rate_snapshot' => 0, 'tax_amount' => 0, 'total' => 1000, 'status' => 'issued', 'bank_snapshot' => ['id' => $bank->id]]);
+    }
+
     private function produkUnggulan(User $owner, string $status = 'Diajukan'): ProdukUnggulan
     {
         return ProdukUnggulan::create([
@@ -111,8 +117,8 @@ class RelationshipConformanceTest extends TestCase
 
         // Registration is Customer-only: a forged staff role is ignored.
         $this->post('/register', [
-            'name' => 'Self', 'email' => 'self@rel.test', 'password' => 'password123',
-            'password_confirmation' => 'password123', 'terms' => true, 'role' => 'super_admin',
+            'name' => 'Self', 'email' => 'self@rel.test', 'password' => 'Password123!',
+            'password_confirmation' => 'Password123!', 'terms' => true, 'role' => 'super_admin',
         ]);
         $this->assertSame('customer', User::where('email', 'self@rel.test')->firstOrFail()->role);
     }
@@ -121,17 +127,17 @@ class RelationshipConformanceTest extends TestCase
     public function test_r2_register_include_validation(): void
     {
         $this->post('/register', [])->assertSessionHasErrors(['name', 'email', 'password']);
-        $this->post('/register', ['name' => 'A', 'email' => 'bukan-email', 'password' => 'password123', 'password_confirmation' => 'password123', 'terms' => true])
+        $this->post('/register', ['name' => 'A', 'email' => 'bukan-email', 'password' => 'Password123!', 'password_confirmation' => 'Password123!', 'terms' => true])
             ->assertSessionHasErrors(['email']);
         User::factory()->create(['email' => 'dupe@rel.test']);
-        $this->post('/register', ['name' => 'A', 'email' => 'dupe@rel.test', 'password' => 'password123', 'password_confirmation' => 'password123', 'terms' => true])
+        $this->post('/register', ['name' => 'A', 'email' => 'dupe@rel.test', 'password' => 'Password123!', 'password_confirmation' => 'Password123!', 'terms' => true])
             ->assertSessionHasErrors(['email']);
         $this->post('/register', ['name' => 'A', 'email' => 'x@rel.test', 'password' => '123', 'password_confirmation' => '123', 'terms' => true])
             ->assertSessionHasErrors(['password']);
-        $this->post('/register', ['name' => 'A', 'email' => 'y@rel.test', 'password' => 'password123', 'password_confirmation' => 'lain123', 'terms' => true])
+        $this->post('/register', ['name' => 'A', 'email' => 'y@rel.test', 'password' => 'Password123!', 'password_confirmation' => 'Different123!', 'terms' => true])
             ->assertSessionHasErrors(['password']);
         // terms is mandatory (not merely "sometimes")
-        $this->post('/register', ['name' => 'A', 'email' => 'z@rel.test', 'password' => 'password123', 'password_confirmation' => 'password123'])
+        $this->post('/register', ['name' => 'A', 'email' => 'z@rel.test', 'password' => 'Password123!', 'password_confirmation' => 'Password123!'])
             ->assertSessionHasErrors(['terms']);
         $this->assertNull(User::where('email', 'z@rel.test')->first());
     }
@@ -168,9 +174,11 @@ class RelationshipConformanceTest extends TestCase
     public function test_r4_bayar_includes_metode_and_bukti(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         $this->actingAs($this->customer);
         $p = $this->pengajuan($this->customer, 'Menunggu Pembayaran');
         $metode = MetodePembayaran::firstOrFail();
+        $this->issuedInvoice($p, $metode);
 
         // No method chosen -> rejected by the server, status does not advance.
         $this->post(route('customer.pengajuan.proof', $p), ['bukti' => UploadedFile::fake()->image('b.jpg')])
@@ -179,12 +187,12 @@ class RelationshipConformanceTest extends TestCase
         $this->post(route('customer.pengajuan.proof', $p), ['metode_id' => $metode->id])
             ->assertSessionHasErrors(['bukti']);
         $this->assertSame('Menunggu Pembayaran', $p->fresh()->status);
-        $this->assertNull($p->fresh()->order);
+        $this->assertSame(0, $p->fresh()->order->paymentProofs()->count());
 
         // Both present -> advances.
         $this->post(route('customer.pengajuan.proof', $p), [
             'metode_id' => $metode->id, 'bukti' => UploadedFile::fake()->image('b.jpg'),
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('Menunggu Verifikasi Pembayaran', $p->fresh()->status);
     }
 
@@ -234,6 +242,7 @@ class RelationshipConformanceTest extends TestCase
     public function test_r6_produk_includes_documents(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         $this->actingAs($this->p3m);
 
         // Zero documents -> rejected.
@@ -253,12 +262,13 @@ class RelationshipConformanceTest extends TestCase
     public function test_r7_verifikasi_include_completeness_and_reject_note(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
 
-        // UC-26 completeness checklist is a client-side helper; approving with
-        // NO checklist payload succeeds, proving there is no server-side gate.
+        // A jasa approval without the required invoice details must not advance.
         $this->actingAs($this->rtpu);
         $p = $this->pengajuan($this->customer, 'Diajukan');
-        $this->patch(route('rtpu.verify.layanan.approve', $p))->assertRedirect();
+        $this->patch(route('rtpu.verify.layanan.approve', $p))->assertSessionHasErrors();
+        $this->assertSame('Diajukan', $p->fresh()->status);
 
         // UC-27: every reject flow requires a non-empty note.
         $q = $this->pengajuan($this->customer, 'Diajukan');
@@ -274,6 +284,7 @@ class RelationshipConformanceTest extends TestCase
         // Payment reject requires a note.
         $this->actingAs($this->customer);
         $pay = $this->pengajuan($this->customer, 'Menunggu Pembayaran');
+        $this->issuedInvoice($pay, MetodePembayaran::firstOrFail());
         $this->post(route('customer.pengajuan.proof', $pay), [
             'metode_id' => MetodePembayaran::firstOrFail()->id,
             'bukti' => UploadedFile::fake()->image('b.jpg'),
@@ -312,7 +323,7 @@ class RelationshipConformanceTest extends TestCase
 
         // Super Admin: User, Fitur, and the Hak Akses matrix editor.
         $this->actingAs($this->superadmin);
-        $this->post(route('superadmin.users.store'), ['name' => 'U', 'email' => 'u@rel.test', 'password' => 'password123', 'role' => 'customer'])->assertRedirect();
+        $this->post(route('superadmin.users.store'), ['name' => 'U', 'email' => 'u@rel.test', 'password' => 'Password123!', 'role' => 'customer'])->assertRedirect();
         $u = User::where('email', 'u@rel.test')->firstOrFail();
         $this->patch(route('superadmin.users.update', $u), ['name' => 'U2', 'email' => 'u@rel.test', 'role' => 'customer'])->assertRedirect();
         $this->delete(route('superadmin.users.destroy', $u))->assertRedirect();
@@ -351,17 +362,17 @@ class RelationshipConformanceTest extends TestCase
         $this->actingAs($this->rtpu);
         $this->get(route('rtpu.riwayat'))->assertInertia(fn (Assert $p) => $p->has('riwayat', 2));
 
-        // Admin P3M / Pimpinan history = produk unggulan stream only.
+        // Admin P3M history is the produk unggulan stream; Pimpinan sees transaction history.
         $this->actingAs($this->p3m);
         $this->get(route('p3m.riwayat'))->assertInertia(fn (Assert $p) => $p
             ->has('riwayat', 1)->where('riwayat.0.id', $pu->id));
         $this->actingAs($this->pimpinan);
-        $this->get(route('pimpinan.riwayat'))->assertInertia(fn (Assert $p) => $p->has('produk', 1));
+        $this->get(route('pimpinan.riwayat'))->assertInertia(fn (Assert $p) => $p->has('riwayat', 2));
 
-        // Direktur history = BOTH streams (read-only).
+        // Direktur sees the same transaction history (read-only).
         $this->actingAs($this->direktur);
         $this->get(route('direktur.riwayat'))->assertInertia(fn (Assert $p) => $p
-            ->has('produk', 1)->has('layanan', 2));
+            ->has('riwayat', 2));
 
         printf("[INFO] admin_rtpu riwayat rows=%d (includes in-progress: %s)\n", 2, $open->status);
     }
@@ -374,6 +385,7 @@ class RelationshipConformanceTest extends TestCase
         $this->pengajuan($this->customer2, 'Diajukan');
         $pu = $this->produkUnggulan($this->p3m, 'Diajukan');
         $this->produkUnggulan($this->p3m, 'Disetujui');
+        $catalog = $this->product();
 
         // Customer: own, in-progress only.
         $this->actingAs($this->customer);
@@ -385,17 +397,17 @@ class RelationshipConformanceTest extends TestCase
         $this->get(route('p3m.produk.index'))->assertInertia(fn (Assert $p) => $p
             ->has('daftar', 1)->where('daftar.0.id', $pu->id));
 
-        // Pimpinan: whole produk stream.
+        // Pimpinan monitors catalog products, not produk unggulan submissions.
         $this->actingAs($this->pimpinan);
-        $this->get(route('pimpinan.monitor'))->assertInertia(fn (Assert $p) => $p->has('produk', 2));
+        $this->get(route('pimpinan.monitor'))->assertInertia(fn (Assert $p) => $p->has('produk', 1)->where('produk.0.id', $catalog->id));
 
-        // Direktur: both streams, no action buttons backed by routes.
+        // Direktur monitors the same catalog products.
         $this->actingAs($this->direktur);
         $this->get(route('direktur.monitor'))->assertInertia(fn (Assert $p) => $p
-            ->has('produk', 2)->has('layanan', 3));
+            ->has('produk', 1)->where('produk.0.id', $catalog->id));
     }
 
-    #[TestDox('R11 UC-31 Memperbarui Status Layanan — forward only + history row')]
+    #[TestDox('R11 UC-31 Status Layanan — monitoring-only access')]
     public function test_r11_status_transitions(): void
     {
         $p = $this->pengajuan($this->customer, 'Diproses');
@@ -407,20 +419,11 @@ class RelationshipConformanceTest extends TestCase
         }
 
         $this->actingAs($this->rtpu);
-        // Backward / invalid transition rejected by validation.
-        $this->patch(route('rtpu.status.update', $p), ['status' => 'Diajukan'])->assertSessionHasErrors(['status']);
-        $this->patch(route('rtpu.status.update', $p), ['status' => 'Menunggu Pembayaran'])->assertSessionHasErrors(['status']);
+        // The RTPU status page is monitoring-only, including for forward transitions.
+        foreach (['Diajukan', 'Menunggu Pembayaran', 'Selesai'] as $status) {
+            $this->patch(route('rtpu.status.update', $p), ['status' => $status])->assertForbidden();
+        }
         $this->assertSame('Diproses', $p->fresh()->status);
-
-        // Valid forward transition writes a history row.
-        $this->patch(route('rtpu.status.update', $p), ['status' => 'Selesai', 'catatan' => 'Serah terima.'])
-            ->assertRedirect();
-        $p->refresh();
-        $this->assertSame('Selesai', $p->status);
-        $last = $p->history[count($p->history) - 1];
-        $this->assertSame('Diproses', $last['from']);
-        $this->assertSame('Selesai', $last['status']);
-        $this->assertSame('Serah terima.', $last['note']);
-        $this->assertNotEmpty($last['by']);
+        $this->assertCount(1, $p->fresh()->history);
     }
 }

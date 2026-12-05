@@ -21,6 +21,10 @@ class CatalogController extends Controller
             ->where('is_active', true)
             ->where('curation_status', 'approved');
 
+        if (! auth('sanctum')->user()?->isCivitasPnj()) {
+            $query->where('target_audience', 'publik');
+        }
+
         if ($request->filled('category')) {
             $query->whereHas('category', function ($q) use ($request) {
                 $q->where('slug', $request->query('category'));
@@ -73,6 +77,10 @@ class CatalogController extends Controller
                 'success' => false,
                 'message' => 'Layanan katalog tidak ditemukan atau belum disetujui kurasi.',
             ], Response::HTTP_NOT_FOUND);
+        }
+
+        if ($product->target_audience === 'internal_pnj' && ! auth('sanctum')->user()?->isCivitasPnj()) {
+            abort(403, 'Produk ini khusus untuk sivitas akademika Politeknik Negeri Jakarta.');
         }
 
         return response()->json([

@@ -100,8 +100,8 @@ class ReadyStockFulfillmentFlowTest extends TestCase
         // Step 2: Diproses -> Dijadwalkan
         $this->actingAs($owner)->patch(route('pengelola.pesanan.update', $p->id), [
             'status' => 'Dijadwalkan',
-            'jadwal_mulai' => '2026-11-25T08:00',
-            'jadwal_selesai' => '2026-11-27T16:00',
+            'jadwal_mulai' => now()->addDays(2)->setTime(8, 0)->format('Y-m-d\TH:i'),
+            'jadwal_selesai' => now()->addDays(4)->setTime(16, 0)->format('Y-m-d\TH:i'),
         ])->assertSessionHasNoErrors();
         $this->assertSame('Dijadwalkan', $p->fresh()->status);
 

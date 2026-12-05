@@ -56,6 +56,30 @@ class AuditLogAndReportTest extends TestCase
         ]);
     }
 
+    public function test_report_event_timestamps_use_wib_without_changing_period_totals(): void
+    {
+        $order = Order::create([
+            'order_number' => 'ORD-WIB-001', 'buyer_id' => $this->adminRtpu->id,
+            'subtotal' => 100, 'tax_amount' => 10, 'total' => 110,
+            'status' => 'lunas', 'order_type' => 'b2c',
+        ]);
+        $order->created_at = '2025-01-01 23:30:00';
+        $order->save();
+        $log = AuditLog::create(['action' => 'test', 'entity_type' => 'Order']);
+        $log->created_at = '2025-01-01 23:45:30';
+        $log->save();
+
+        foreach (['admin_rtpu' => 'rtpu.reports', 'pimpinan_rtpu' => 'pimpinan.reports', 'direktur' => 'direktur.reports'] as $role => $route) {
+            $user = $role === 'admin_rtpu' ? $this->adminRtpu : ($role === 'direktur' ? $this->direktur : User::factory()->create(['role' => $role]));
+            $this->actingAs($user)->get(route($route, ['start_date' => '2025-01-01', 'end_date' => '2025-01-01']))
+                ->assertOk()->assertInertia(fn ($page) => $page
+                    ->where('summary.total_orders', 1)
+                    ->where('summary.total_revenue', 110)
+                    ->where('orders.0.created_at', '2025-01-02 06:30')
+                    ->where('audit_logs.0.created_at', '2025-01-02 06:45:30'));
+        }
+    }
+
     public function test_reports_accessible_by_admin_and_direktur(): void
     {
         Order::create([

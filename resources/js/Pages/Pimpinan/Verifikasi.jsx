@@ -14,8 +14,8 @@ const CHECKLIST = [
 
 export default function PimpinanVerifikasi({ auth, antrean = [], selected = null }) {
     const rows = antrean;
-    const [selId, setSelId] = useState(selected?.id ?? rows[0]?.id ?? null);
-    const sel = rows.find((r) => r.id === selId) ?? rows[0] ?? null;
+    const [selId, setSelId] = useState(selected?.id ?? null);
+    const sel = rows.find((r) => r.id === selId) ?? null;
 
     return (
         <DashboardLayout title="Verifikasi Produk Unggulan" breadcrumb="Pimpinan RTPU / Verifikasi" activeKey="verify">
@@ -27,56 +27,34 @@ export default function PimpinanVerifikasi({ auth, antrean = [], selected = null
                     desc="Periksa kelengkapan dan dokumen pendukung, lalu setujui atau tolak dengan catatan."
                 />
 
-                {rows.length === 0 ? (
+                {!sel && (rows.length === 0 ? (
                     <EmptyState
                         icon={CheckCircle2}
                         title="Antrean Verifikasi Kosong"
                         desc="Tidak ada berkas produk unggulan yang menunggu verifikasi saat ini. Seluruh pengajuan telah ditindaklanjuti."
                     />
                 ) : (
-                    <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr] items-start">
-                        <div>
-                            <h2 className="mb-3 text-sm font-semibold text-[var(--color-muted)]">
-                                Antrean Berkas ({rows.length})
-                            </h2>
-                            <div className="space-y-2.5">
-                                {rows.map((p) => (
-                                    <button
-                                        key={p.id}
-                                        type="button"
-                                        onClick={() => setSelId(p.id)}
-                                        aria-pressed={sel?.id === p.id}
-                                        className="block w-full rounded-2xl border p-4 text-left transition"
-                                        style={
-                                            sel?.id === p.id
-                                                ? { borderColor: 'var(--color-accent)', background: 'var(--color-accent-tint)' }
-                                                : { borderColor: 'var(--color-border)', background: 'var(--color-bg)' }
-                                        }
-                                    >
-                                        <span className="flex items-center justify-between gap-2">
-                                            <span className="font-mono text-xs" style={{ color: 'var(--color-muted)' }}>{p.code}</span>
-                                            <StatusBadge status={p.status} label={p.status} />
-                                        </span>
-                                        <span className="mt-1 block truncate text-sm font-bold" style={{ color: 'var(--color-ink)' }}>
-                                            {p.name}
-                                        </span>
-                                        <span className="block text-xs" style={{ color: 'var(--color-muted)' }}>
-                                            {p.researcher} · {p.category} · {p.date}
-                                        </span>
-                                    </button>
-                                ))}
-                            </div>
+                    <section aria-label="Antrean Berkas">
+                        <h2 className="mb-3 text-sm font-semibold text-[var(--color-ink)]">Antrean Berkas ({rows.length})</h2>
+                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                            {rows.map((p) => (
+                                <button key={p.id} type="button" onClick={() => setSelId(p.id)}
+                                    className="block w-full rounded-2xl border p-5 text-left shadow-[var(--shadow-card)] transition duration-150 hover:border-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+                                    style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)' }}>
+                                    <span className="flex items-center justify-between gap-2">
+                                        <span className="font-mono text-xs" style={{ color: 'var(--color-muted)' }}>{p.code}</span>
+                                        <StatusBadge status={p.status} label={p.status} />
+                                    </span>
+                                    <span className="mt-1 block truncate text-sm font-bold" style={{ color: 'var(--color-ink)' }}>{p.name}</span>
+                                    <span className="block text-xs" style={{ color: 'var(--color-muted)' }}>{p.researcher} · {p.category} · {p.date}</span>
+                                    <span className="mt-4 inline-flex rounded-full bg-[var(--color-accent)] px-4 py-2 text-xs font-semibold text-white">Lihat Detail &amp; Verifikasi</span>
+                                </button>
+                            ))}
                         </div>
-
-                        <div>
-                            <h2 className="mb-3 text-sm font-semibold text-[var(--color-muted)]">
-                                Lembar Peninjauan & Keputusan
-                            </h2>
-                            {!sel ? (
-                                <Card className="flex flex-col items-center justify-center p-12 text-center text-sm text-[var(--color-muted)]">
-                                    Pilih salah satu berkas dari antrean untuk meninjau.
-                                </Card>
-                            ) : (
+                    </section>
+                ))}
+                {sel && <>
+                    <button type="button" onClick={() => setSelId(null)} className="mb-5 inline-flex rounded-full border border-[var(--color-border)] px-5 py-2 text-sm font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">← Kembali ke antrean pengajuan</button>
                             <Card className="p-6">
                                 <div className="mb-1 flex flex-wrap items-center gap-2">
                                     <span className="font-mono text-xs" style={{ color: 'var(--color-muted)' }}>{sel.code}</span>
@@ -126,10 +104,7 @@ export default function PimpinanVerifikasi({ auth, antrean = [], selected = null
                                     />
                                 </div>
                             </Card>
-                        )}
-                    </div>
-                </div>
-            )}
+                </>}
             </FadeIn>
         </DashboardLayout>
     );

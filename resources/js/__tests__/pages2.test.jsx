@@ -68,8 +68,8 @@ describe('remaining pages render with realistic controller props', () => {
                 featured_products={[{ id: 5, name: product.name, slug: product.slug, final_price: 2450000, thumbnail: null, category: { name: 'Produk Fisik', slug: 'produk-fisik' } }]}
             />,
         );
-        atLeast('Inovasi PNJ, kini siap dipakai siapa saja');
-        atLeast('Katalog Pilihan');
+        expect(screen.getByRole('heading', { level: 1, name: /Inovasi PNJ, siap melaju bersama industri & masyarakat/i })).toBeInTheDocument();
+        atLeast('Produk, jasa, dan fasilitas unggulan');
         atLeast('Tentang RTPU PNJ');
     });
 
@@ -77,7 +77,7 @@ describe('remaining pages render with realistic controller props', () => {
         const { default: Page } = await import('@/Pages/Catalog/Show.jsx');
         render(<Page auth={auth} product={product} />);
         atLeast('Alat Uji Kualitas Air Portable');
-        atLeast('Ajukan Layanan');
+        atLeast('Pesan Sekarang');
     });
 
     it('Auth/Register renders tabs + external form', async () => {
@@ -97,13 +97,16 @@ describe('remaining pages render with realistic controller props', () => {
             />,
         );
         atLeast('Mau pesan apa hari ini?');
-        atLeast('Pilihan untuk Anda');
+        atLeast('Pilihan Terkurasi untuk Anda');
+        atLeast(product.name);
     });
 
     it('Customer/Pengajuan/Create renders wizard steps', async () => {
         const { default: Page } = await import('@/Pages/Customer/Pengajuan/Create.jsx');
         render(<Page auth={auth} layanan={layanan} selected={{}} />);
-        atLeast('Ajukan Layanan');
+        atLeast('Selesaikan pesanan Anda');
+        atLeast('Pilih Layanan');
+        atLeast('Detail Pesanan');
     });
 
     it('Customer/Pengajuan/Edit renders prefilled form', async () => {
@@ -166,15 +169,16 @@ describe('remaining pages render with realistic controller props', () => {
 
     it('Pimpinan/Riwayat renders table', async () => {
         const { default: Page } = await import('@/Pages/Pimpinan/Riwayat.jsx');
-        render(<Page auth={auth} produk={[produk]} />);
-        atLeast('Riwayat Produk Unggulan');
+        render(<Page auth={auth} riwayat={[pengajuan]} />);
+        atLeast('Riwayat Transaksi Layanan');
+        atLeast(pengajuan.code);
     });
 
-    it('Direktur/Riwayat renders tabs', async () => {
+    it('Direktur/Riwayat renders transaction table', async () => {
         const { default: Page } = await import('@/Pages/Direktur/Riwayat.jsx');
-        render(<Page auth={auth} produk={[produk]} layanan={[pengajuan]} />);
-        atLeast('Produk Unggulan');
-        atLeast('Transaksi Layanan');
+        render(<Page auth={auth} riwayat={[pengajuan]} />);
+        atLeast('Riwayat Transaksi Layanan');
+        atLeast(pengajuan.code);
     });
 
     it('Dashboard renders nothing (thin redirect)', async () => {

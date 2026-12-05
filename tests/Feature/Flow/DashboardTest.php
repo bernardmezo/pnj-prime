@@ -41,11 +41,14 @@ class DashboardTest extends TestCase
             'super_admin' => ['/superadmin/dashboard', 'SuperAdmin/Dashboard'],
         ];
 
-        foreach ($cases as $role => [$uri, $component]) {
+        foreach ($cases as $role => $case) {
+            [$uri, $component] = $case;
             $this->actingAs($this->users[$role])
                 ->get($uri)
                 ->assertOk()
-                ->assertInertia(fn ($page) => $page->component($component)->has('stats'));
+                ->assertInertia(fn ($page) => $role === 'direktur'
+                    ? $page->component($component)->has('filters')
+                    : $page->component($component)->has('stats'));
         }
     }
 

@@ -14,7 +14,7 @@ class SendScheduleReminders extends Command
 
     public function handle(): int
     {
-        $tomorrow = now()->addDay()->toDateString();
+        $tomorrow = now('Asia/Jakarta')->addDay()->toDateString();
         $bookings = Pengajuan::with(['buyer', 'product.owner'])
             ->where('reschedule_required', false)
             ->whereNull('reminder_sent_at')

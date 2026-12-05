@@ -50,6 +50,7 @@ class PengajuanController extends Controller
             'layanan' => $p->product?->name ?? ucfirst($p->tipe),
             'customer' => $p->buyer?->name,
             'date' => optional($p->created_at)->format('Y-m-d'),
+            'created_at' => $p->created_at?->toISOString(),
             'status' => $p->status,
             'qty' => $p->jumlah,
             'jumlah' => $p->jumlah,
@@ -192,6 +193,11 @@ class PengajuanController extends Controller
     {
         $data = $request->validate($this->storeRules());
 
+        if ($data['tipe'] === 'jasa' && ! empty($data['tanggal'])) {
+            $service = Product::findOrFail($data['product_id']);
+            \App\Services\ServiceAvailability::assertServiceDateAvailable($service, \Illuminate\Support\Carbon::parse($data['tanggal']));
+        }
+
         if (in_array($data['tipe'], ['ruangan', 'alat'], true)) {
             $productForAvailability = Product::findOrFail($data['product_id']);
             $start = \Illuminate\Support\Carbon::parse($data['rental_start']);
@@ -291,7 +297,7 @@ class PengajuanController extends Controller
             'peserta' => 'nullable|integer|min:1|max:10000',
             'jam_mulai' => 'nullable|date_format:H:i',
             'jam_selesai' => 'nullable|date_format:H:i|after:jam_mulai',
-            'rental_start' => 'nullable|required_if:tipe,ruangan|date|after_or_equal:today',
+            'rental_start' => 'nullable|required_if:tipe,ruangan|date|after_or_equal:'.now('Asia/Jakarta')->toDateString(),
             'rental_end' => 'nullable|required_if:tipe,ruangan|date|after:rental_start',
             'opsi' => 'nullable|array',
             'opsi.*.id' => 'required|integer',
@@ -361,7 +367,7 @@ class PengajuanController extends Controller
             'kebutuhan_detail.uraian_kebutuhan' => 'nullable|string|max:4000',
             'kebutuhan_detail.konsultasi_biaya' => 'nullable|string|max:1000',
             'jumlah' => 'nullable|string|max:100',
-            'tanggal' => 'nullable|date|after_or_equal:today',
+            'tanggal' => 'nullable|date|after_or_equal:'.now('Asia/Jakarta')->toDateString(),
             'jam_mulai' => 'nullable|date_format:H:i',
             'jam_selesai' => 'nullable|date_format:H:i|after:jam_mulai',
             'peserta' => 'nullable|integer|min:1|max:10000',
@@ -373,7 +379,7 @@ class PengajuanController extends Controller
             'opsi.*.id' => 'required|integer',
             'opsi.*.qty' => 'nullable|integer|min:1',
             // Rental fields (only for tipe = ruangan / alat)
-            'rental_start' => 'nullable|required_if:tipe,ruangan,alat|date|after_or_equal:today',
+            'rental_start' => 'nullable|required_if:tipe,ruangan,alat|date|after_or_equal:'.now('Asia/Jakarta')->toDateString(),
             'rental_end' => 'nullable|required_if:tipe,ruangan,alat|date|after:rental_start',
             'renter_data' => 'nullable|array',
             'renter_data.company_name' => 'nullable|string|max:255',
@@ -477,7 +483,7 @@ class PengajuanController extends Controller
             'kebutuhan_detail.konsultasi_biaya' => 'nullable|string|max:1000',
             'jumlah' => 'nullable|string|max:100',
             'tanggal' => $request->input('tanggal') === $pengajuan->tanggal?->format('Y-m-d')
-                ? 'nullable|date' : 'nullable|date|after_or_equal:today',
+                ? 'nullable|date' : 'nullable|date|after_or_equal:'.now('Asia/Jakarta')->toDateString(),
             'jam_mulai' => 'nullable|date_format:H:i',
             'jam_selesai' => 'nullable|date_format:H:i|after:jam_mulai',
             'peserta' => 'nullable|integer|min:1|max:10000',
@@ -487,6 +493,11 @@ class PengajuanController extends Controller
             'opsi.*.id' => 'required|integer',
             'opsi.*.qty' => 'nullable|integer|min:1',
         ]);
+
+        if ($pengajuan->tipe === 'jasa' && ! empty($data['tanggal'])
+            && $data['tanggal'] !== $pengajuan->tanggal?->format('Y-m-d') && $pengajuan->product) {
+            \App\Services\ServiceAvailability::assertServiceDateAvailable($pengajuan->product, \Illuminate\Support\Carbon::parse($data['tanggal']));
+        }
 
         $pengajuan->product?->assertAvailableQuantity($data['jumlah'] ?? $pengajuan->jumlah);
         $data['tipe'] = $pengajuan->tipe; // kebutuhan_detail hanya untuk jasa

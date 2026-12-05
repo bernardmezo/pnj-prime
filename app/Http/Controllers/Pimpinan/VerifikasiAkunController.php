@@ -32,7 +32,7 @@ class VerifikasiAkunController extends Controller
                 'jurusan' => $u->jurusan,
                 'prodi' => $u->prodi,
                 'phone' => $u->phone,
-                'created_at' => optional($u->created_at)->format('Y-m-d H:i'),
+                'created_at' => \App\Support\EventTimestamp::format($u->created_at, 'Y-m-d H:i'),
             ]);
 
         return Inertia::render('Pimpinan/VerifikasiAkun', [

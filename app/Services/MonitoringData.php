@@ -51,7 +51,7 @@ class MonitoringData
                 'type' => $p->tipe,
                 'layanan' => $p->product?->name ?? ucfirst($p->tipe),
                 'customer' => $p->buyer?->name,
-                'date' => optional($p->created_at)->format('Y-m-d'),
+                'date' => $p->created_at?->copy()->timezone('Asia/Jakarta')->format('Y-m-d'),
                 'status' => $p->status,
                 'history' => $p->history ?? [],
             ]);

@@ -70,6 +70,84 @@ class JasaWorkflowTest extends TestCase
         ];
     }
 
+    public function test_owner_can_set_estimate_for_paid_auto_start_jasa_before_start(): void
+    {
+        $p = $this->makeOrder(['status' => 'Lunas']);
+        $p->jasa_auto_start = true;
+        $p->jadwal_mulai = now()->addDay();
+        $p->save();
+        $estimate = now()->addDays(3)->format('Y-m-d H:i:s');
+
+        $this->actingAs($this->pengelola)->patch(route('pengelola.pesanan.update', $p), [
+            'status' => 'Perkiraan Selesai', 'jadwal_selesai' => $estimate,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Lunas', $p->fresh()->status);
+        $this->assertSame($estimate, $p->fresh()->jadwal_selesai->format('Y-m-d H:i:s'));
+    }
+
+    public function test_rtpu_owner_can_set_estimate_before_start(): void
+    {
+        $this->jasa->update(['owner_id' => $this->admin_rtpu->id]);
+        $p = $this->makeOrder();
+        $p->jasa_auto_start = true;
+        $p->jadwal_mulai = now()->addDay();
+        $p->save();
+        $this->actingAs($this->admin_rtpu)->patch(route('rtpu.pesanan.update', $p), [
+            'status' => 'Perkiraan Selesai', 'jadwal_selesai' => now()->addDays(2)->format('Y-m-d H:i:s'),
+        ])->assertSessionHasNoErrors();
+        $this->assertNotNull($p->fresh()->jadwal_selesai);
+        $this->assertSame('Lunas', $p->fresh()->status);
+    }
+
+    public function test_estimate_requires_authorized_owner_and_paid_order(): void
+    {
+        $p = $this->makeOrder();
+        $p->jasa_auto_start = true;
+        $p->jadwal_mulai = now()->addDay();
+        $p->save();
+        $data = ['status' => 'Perkiraan Selesai', 'jadwal_selesai' => now()->addDays(2)->format('Y-m-d H:i:s')];
+        $this->patch(route('pengelola.pesanan.update', $p), $data)->assertRedirect();
+        $other = User::factory()->create(['role' => 'admin_pengelola']);
+        $this->actingAs($other)->patch(route('pengelola.pesanan.update', $p), $data)->assertNotFound();
+        $p->update(['status' => 'Menunggu Pembayaran']);
+        $this->actingAs($this->pengelola)->patch(route('pengelola.pesanan.update', $p), $data)->assertSessionHasErrors('status');
+        $this->assertNull($p->fresh()->jadwal_selesai);
+    }
+
+    public function test_auto_started_jasa_accepts_estimate_after_start_and_rejects_invalid_date(): void
+    {
+        $p = $this->makeOrder(['status' => 'Dikerjakan']);
+        $p->jasa_auto_start = true;
+        $p->jadwal_mulai = now()->subDay();
+        $p->save();
+        $this->actingAs($this->pengelola)->patch(route('pengelola.pesanan.update', $p), [
+            'status' => 'Perkiraan Selesai', 'jadwal_selesai' => now()->subDays(2)->format('Y-m-d H:i:s'),
+        ])->assertSessionHasErrors('jadwal_selesai');
+        $this->actingAs($this->pengelola)->patch(route('pengelola.pesanan.update', $p), [
+            'status' => 'Perkiraan Selesai', 'jadwal_selesai' => now()->addDay()->format('Y-m-d H:i:s'),
+        ])->assertSessionHasNoErrors();
+        $this->assertNotNull($p->fresh()->jadwal_selesai);
+    }
+
+    public function test_auto_started_jasa_can_upload_early_or_without_estimate_but_not_repeat_without_revision(): void
+    {
+        Storage::fake('local');
+        foreach ([null, now()->addDays(5)] as $estimate) {
+            $p = $this->makeOrder(['status' => 'Dikerjakan']);
+            $p->jasa_auto_start = true;
+            $p->jadwal_mulai = now()->subDay();
+            $p->jadwal_selesai = $estimate;
+            $p->save();
+            $upload = fn () => $this->actingAs($this->pengelola)->patch(route('pengelola.pesanan.update', $p), [
+                'status' => 'Hasil Diunggah', 'hasil_files' => [UploadedFile::fake()->create('result.pdf', 10, 'application/pdf')],
+            ]);
+            $upload()->assertSessionHasNoErrors();
+            $upload()->assertSessionHasErrors('status');
+            $this->assertCount(1, $p->fresh()->hasil_files);
+        }
+    }
+
     // ========== Admin Pengelola: jadwal, kerjakan, unggah ==========
 
     public function test_full_jasa_flow_from_lunas_to_selesai_with_revision(): void

@@ -52,6 +52,15 @@ class AccessMatrixTest extends TestCase
         ]);
     }
 
+    private function invoicePayload(string $taxRate): array
+    {
+        $bank = MetodePembayaran::create([
+            'nama' => 'Test BLU', 'tipe' => 'BLU', 'rekening' => 'TEST', 'holder' => 'TEST', 'aktif' => true,
+        ]);
+
+        return ['bank_id' => $bank->id, 'due_date' => now()->addDays(3)->toDateString(), 'tax_rate' => $taxRate];
+    }
+
     private function pengajuan(string $status = 'Diajukan'): Pengajuan
     {
         return Pengajuan::create([
@@ -152,7 +161,7 @@ class AccessMatrixTest extends TestCase
             ['patch', "/pengajuan/{$p->id}"],
             ['patch', "/p3m/produk-unggulan/{$pu->id}"],
             ['patch', "/pimpinan/verifikasi/{$pu->id}/approve"],
-            ['post', '/superadmin/users', ['name' => 'x', 'email' => 'x@y.id', 'password' => 'password123', 'role' => 'customer']],
+            ['post', '/superadmin/users', ['name' => 'x', 'email' => 'x@y.id', 'password' => 'Password123!', 'role' => 'customer']],
             ['post', '/rtpu/metode', ['name' => 'x', 'type' => 'y', 'account' => 'z', 'holder' => 'w']],
             ['post', '/rtpu/layanan', ['tipe' => 'jasa', 'name' => 'x', 'price' => 1]],
             ['patch', "/rtpu/status/{$p->id}", ['status' => 'Selesai']],
@@ -225,7 +234,7 @@ class AccessMatrixTest extends TestCase
         // ...until Admin RTPU sets price/stock and activates it
         $this->actingAs($this->users['admin_rtpu']);
         $this->patch(route('rtpu.layanan.update', $layanan), [
-            'tipe' => 'jasa', 'name' => $layanan->name, 'price' => 1300000, 'active' => true,
+            'tipe' => 'produk', 'name' => $layanan->name, 'price' => 1300000, 'active' => true,
         ])->assertRedirect();
         $layanan->refresh();
         $this->assertTrue((bool) $layanan->is_active);
@@ -285,20 +294,20 @@ class AccessMatrixTest extends TestCase
         foreach (['admin_rtpu', 'pimpinan_rtpu', 'direktur', 'super_admin'] as $i => $role) {
             $this->post(route('superadmin.users.store'), [
                 'name' => "Staff {$role}", 'email' => "staff{$i}@test.id",
-                'password' => 'password123', 'role' => $role,
+                'password' => 'Password123!', 'role' => $role,
             ])->assertRedirect();
         }
         // admin_p3m is created via the admin_pengelola variant picker, starts pending
         $this->post(route('superadmin.users.store'), [
             'name' => 'Staff admin_p3m', 'email' => 'staff4@test.id',
-            'password' => 'password123', 'role' => 'admin_pengelola', 'pengelola_variant' => 'admin_p3m',
+            'password' => 'Password123!', 'role' => 'admin_pengelola', 'pengelola_variant' => 'admin_p3m',
         ])->assertRedirect();
         $this->assertDatabaseHas('users', ['email' => 'staff4@test.id', 'role' => 'admin_p3m', 'account_status' => 'pending', 'is_active' => false]);
         User::where('email', 'staff4@test.id')->update(['account_status' => 'active', 'is_active' => true]);
 
         // each new staff can log in and reach dashboard
         foreach (['staff0@test.id', 'staff1@test.id', 'staff2@test.id', 'staff3@test.id', 'staff4@test.id'] as $email) {
-            $this->post('/login', ['email' => $email, 'password' => 'password123'])
+            $this->post('/login', ['email' => $email, 'password' => 'Password123!'])
                 ->assertRedirect(route('dashboard', absolute: false));
             $this->post(route('logout'));
         }
@@ -307,7 +316,7 @@ class AccessMatrixTest extends TestCase
         $victim = User::where('email', 'staff0@test.id')->first();
         $this->patch(route('superadmin.users.toggle', $victim))->assertRedirect();
         $this->post(route('logout'));
-        $this->post('/login', ['email' => 'staff0@test.id', 'password' => 'password123'])
+        $this->post('/login', ['email' => 'staff0@test.id', 'password' => 'Password123!'])
             ->assertSessionHasErrors(['email']);
         $this->assertGuest();
 
@@ -529,7 +538,7 @@ class AccessMatrixTest extends TestCase
         $p = Pengajuan::latest('id')->firstOrFail();
 
         $this->actingAs($this->users['admin_rtpu']);
-        $this->patch(route('rtpu.verify.layanan.approve', $p))->assertRedirect();
+        $this->patch(route('rtpu.verify.layanan.approve', $p), $this->invoicePayload('11'))->assertRedirect()->assertSessionHasNoErrors();
         $p->refresh();
         $this->assertSame(2000000, (int) $p->order->subtotal);
         $this->assertSame(220000, (int) $p->order->tax_amount); // deterministic rounding
@@ -550,7 +559,7 @@ class AccessMatrixTest extends TestCase
         $this->post(route('customer.pengajuan.store'), ['tipe' => 'jasa', 'product_id' => $prod->id, 'jumlah' => '1'])->assertSessionHasNoErrors();
         $p2 = Pengajuan::latest('id')->first();
         $this->actingAs($this->users['admin_rtpu']);
-        $this->patch(route('rtpu.verify.layanan.approve', $p2))->assertRedirect();
+        $this->patch(route('rtpu.verify.layanan.approve', $p2), $this->invoicePayload('12'))->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(120000, (int) $p2->fresh()->order->tax_amount);
 
         DB::table('settings')->where('key', 'ppn_rate')->update(['value' => '11']);
@@ -599,7 +608,7 @@ class AccessMatrixTest extends TestCase
         $p = Pengajuan::latest('id')->first();
 
         $this->actingAs($this->users['admin_rtpu']);
-        $this->patch(route('rtpu.verify.layanan.approve', $p))->assertRedirect();
+        $this->patch(route('rtpu.verify.layanan.approve', $p), $this->invoicePayload('10'))->assertRedirect()->assertSessionHasNoErrors();
 
         // admin raises threshold mid-flight: paid order figures frozen
         $svc->set('ppn_threshold', '5000000');

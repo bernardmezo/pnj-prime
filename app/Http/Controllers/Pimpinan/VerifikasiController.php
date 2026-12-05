@@ -28,7 +28,7 @@ class VerifikasiController extends Controller
             'team' => $p->team,
             'category' => $p->category,
             'price' => $p->price,
-            'date' => optional($p->created_at)->format('Y-m-d H:i'),
+            'date' => \App\Support\EventTimestamp::format($p->created_at, 'Y-m-d H:i'),
             'status' => $p->status,
             'note' => $p->catatan,
             'documents' => collect($p->documents ?? [])->map(fn ($d, $i) => [
@@ -150,7 +150,7 @@ class VerifikasiController extends Controller
                 'type' => $p->tipe,
                 'layanan' => $p->product?->name ?? ucfirst($p->tipe),
                 'customer' => $p->buyer?->name,
-                'date' => optional($p->created_at)->format('Y-m-d H:i'),
+                'date' => \App\Support\EventTimestamp::format($p->created_at, 'Y-m-d H:i'),
                 'status' => $p->status,
                 'qty' => $p->jumlah,
                 'need' => $p->keperluan,

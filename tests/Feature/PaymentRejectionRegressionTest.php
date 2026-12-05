@@ -59,7 +59,7 @@ class PaymentRejectionRegressionTest extends TestCase
             $order->update(['status' => 'menunggu_pembayaran']);
             $payment = \App\Models\Payment::create(['request_id' => $request->id, 'order_id' => 'gateway-test', 'gross_amount' => 10000, 'status' => 'pending']);
             config(['services.midtrans.server_key' => 'test-key']);
-            \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['transaction_status' => 'settlement', 'gross_amount' => '10000.00'], 200)]);
+            \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['order_id' => $payment->order_id, 'transaction_status' => 'settlement', 'gross_amount' => '10000.00'], 200)]);
             \Illuminate\Support\Facades\Notification::fake();
             $webhook = fn () => $this->postJson(route('api.midtrans.notification'), ['order_id' => 'gateway-test', 'status_code' => '200', 'gross_amount' => '10000.00', 'signature_key' => hash('sha512', 'gateway-test'.'200'.'10000.00'.'test-key')])->assertOk();
             $poll = fn () => $this->actingAs($buyer)->getJson(route('customer.pengajuan.pembayaran.status', $request))->assertOk();

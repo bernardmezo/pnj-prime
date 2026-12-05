@@ -10,6 +10,10 @@ use App\Models\Pengajuan;
 use App\Models\Product;
 use App\Services\PricingService;
 use App\Services\TaxService;
+use App\Services\RoomBookingService;
+use App\Services\ServiceAvailability;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -85,26 +89,46 @@ class PengajuanController extends Controller
         $validated = $request->validated();
         $user = $request->user();
 
-        $product = null;
-        $quote = null;
-        if (! empty($validated['product_id'])) {
-            $product = Product::with(['category', 'taxRate'])->find($validated['product_id']);
-            if ($product) {
-                $selection = [
-                    'qty' => PricingService::parseQty($validated['jumlah'] ?? null),
-                    'peserta' => isset($validated['peserta']) ? (int) $validated['peserta'] : null,
-                    'jam' => PricingService::parseHours($validated['jam_mulai'] ?? null, $validated['jam_selesai'] ?? null),
-                    'addons' => array_values(array_filter($validated['opsi'] ?? [], fn ($row) => ! empty($row['id']))),
-                ];
-                $quote = $this->pricing->quote($product, $selection);
+        $product = Product::with(['category.parent', 'taxRate'])->findOrFail($validated['product_id']);
+        if ($product->layananTipe() !== $validated['tipe']) {
+            throw ValidationException::withMessages(['tipe' => 'Jenis pengajuan tidak sesuai dengan layanan yang dipilih.']);
+        }
+        $product->assertAvailableQuantity($validated['jumlah'] ?? null);
+        $rental = $validated['tipe'] === 'ruangan';
+        if ($validated['tipe'] === 'jasa' && ! empty($validated['tanggal'])) {
+            ServiceAvailability::assertServiceDateAvailable($product, Carbon::parse($validated['tanggal']));
+        }
+        if ($rental) {
+            $start = Carbon::parse($validated['rental_start']);
+            $end = Carbon::parse($validated['rental_end']);
+            ServiceAvailability::assertAvailable($product, $start, $end);
+            if ($product->layananSatuan() === 'per_jam') {
+                if (! $start->isSameDay($end) || $start->diffInMinutes($end) % 60 !== 0) {
+                    throw ValidationException::withMessages(['jadwal' => 'Sewa per jam harus pada hari yang sama dengan durasi dalam jam penuh.']);
+                }
+                $validated['tanggal'] = $start->toDateString();
+                $validated['jam_mulai'] = $start->format('H:i');
+                $validated['jam_selesai'] = $end->format('H:i');
             }
         }
+        $selection = [
+            'qty' => $rental ? PricingService::rentalDays($validated['rental_start'], $validated['rental_end']) : PricingService::parseQty($validated['jumlah'] ?? null),
+            'peserta' => isset($validated['peserta']) ? (int) $validated['peserta'] : null,
+            'jam' => $rental ? PricingService::parseHours($start->format('H:i'), $end->format('H:i')) : PricingService::parseHours($validated['jam_mulai'] ?? null, $validated['jam_selesai'] ?? null),
+            'opsi' => $validated['opsi'] ?? [],
+        ];
+        $quote = $this->pricing->quote($product, $selection);
 
         $pengajuan = DB::transaction(function () use ($validated, $user, $quote) {
             $pengajuan = new Pengajuan(Arr::except($validated, ['opsi']));
             $pengajuan->buyer_id = $user->id;
-            $pengajuan->status = 'Menunggu Review';
+            $pengajuan->setStatus('Diajukan');
             $pengajuan->dokumen = [];
+            $pengajuan->renter_data = $validated['renter_data'] ?? null;
+            if ($pengajuan->isRental()) {
+                $pengajuan->rental_billing_duration = $quote['lines'][0]['multiplier'];
+                $pengajuan->rental_billing_unit = $quote['lines'][0]['satuan'];
+            }
 
             if ($quote !== null) {
                 $pengajuan->total = $quote['subtotal'];
@@ -113,6 +137,12 @@ class PengajuanController extends Controller
             $nextId = (int) (Pengajuan::max('id') ?? 0) + 1;
             $pengajuan->code = 'PNJ-'.now()->format('Ymd').'-'.str_pad((string) $nextId, 4, '0', STR_PAD_LEFT);
             $pengajuan->save();
+            if ($quote !== null) {
+                $this->pricing->snapshot($pengajuan, $quote);
+            }
+            if ($pengajuan->isRental()) {
+                app(RoomBookingService::class)->reserve($pengajuan->product_id, $pengajuan->id, $pengajuan->rental_start, $pengajuan->rental_end);
+            }
 
             return $pengajuan;
         });

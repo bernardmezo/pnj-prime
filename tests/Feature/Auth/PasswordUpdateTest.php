@@ -27,19 +27,19 @@ class PasswordUpdateTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->kirimPassword($user, ['current_password' => 'password', 'password' => 'new-password', 'password_confirmation' => 'new-password'])
+        $this->kirimPassword($user, ['current_password' => 'password', 'password' => 'New-password1!', 'password_confirmation' => 'New-password1!'])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile')
             ->assertSessionHas('success', 'Kata sandi berhasil diperbarui.');
 
-        $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
+        $this->assertTrue(Hash::check('New-password1!', $user->refresh()->password));
     }
 
     public function test_correct_password_must_be_provided_to_update_password(): void
     {
         $user = User::factory()->create();
 
-        $this->kirimPassword($user, ['current_password' => 'wrong-password', 'password' => 'new-password', 'password_confirmation' => 'new-password'])
+        $this->kirimPassword($user, ['current_password' => 'wrong-password', 'password' => 'New-password1!', 'password_confirmation' => 'New-password1!'])
             ->assertSessionHasErrors('current_password')
             ->assertRedirect('/profile');
 
@@ -58,7 +58,7 @@ class PasswordUpdateTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->kirimPassword($user, ['current_password' => 'password', 'password' => 'new-password', 'password_confirmation' => 'lain-lain'])
+        $this->kirimPassword($user, ['current_password' => 'password', 'password' => 'New-password1!', 'password_confirmation' => 'lain-lain'])
             ->assertSessionHasErrors('password');
     }
 }

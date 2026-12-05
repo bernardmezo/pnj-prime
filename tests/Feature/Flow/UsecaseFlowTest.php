@@ -56,6 +56,7 @@ class UsecaseFlowTest extends TestCase
             'slug' => "layanan-{$tipe}-uji-".uniqid(),
             'base_price' => 100000,
             'final_price' => 100000,
+            'stock' => 10,
             'curation_status' => 'approved',
             'is_active' => true,
         ]);
@@ -69,9 +70,24 @@ class UsecaseFlowTest extends TestCase
             'tipe' => $tipe,
             'keperluan' => 'Kebutuhan uji',
             'jumlah' => '1',
+            'total' => 100000,
             'status' => $status,
             'history' => [['from' => null, 'status' => $status, 'at' => now()->format('Y-m-d H:i'), 'note' => null, 'by' => null]],
         ]);
+    }
+
+    private function approveService(Pengajuan $pengajuan): void
+    {
+        $bank = \App\Models\MetodePembayaran::firstOrFail();
+        if (! $pengajuan->product_id) {
+            $pengajuan->update(['product_id' => $this->product($pengajuan->tipe)->id]);
+        }
+        $bank->update(['tipe' => 'BLU', 'rekening' => '1234567890']);
+        $this->actingAs($this->rtpu)->patch(route('rtpu.verify.layanan.approve', $pengajuan), [
+            'bank_id' => $bank->id,
+            'tax_rate' => '0',
+            'due_date' => now()->addDays(3)->toDateString(),
+        ])->assertSessionHasNoErrors()->assertRedirect();
     }
 
     // ---------- S1: registrasi & login ----------
@@ -96,8 +112,8 @@ class UsecaseFlowTest extends TestCase
     {
         $this->post('/register', [
             'name' => 'Calon Customer', 'email' => 'baru@test.id',
-            'password' => 'password123', 'password_confirmation' => 'password123',
-            'user_type' => 'Industri/Perusahaan', 'institution' => 'PT X', 'phone' => '0811',
+            'password' => 'Password123!', 'password_confirmation' => 'Password123!',
+            'user_type' => 'Industri/Perusahaan', 'institution' => 'PT X', 'phone' => '081234567890',
             'nik_npwp' => '123', 'terms' => true, 'role' => 'super_admin',
         ])->assertRedirect(route('dashboard', absolute: false));
 
@@ -165,11 +181,14 @@ class UsecaseFlowTest extends TestCase
     {
         $this->actingAs($this->customer);
         foreach (['jasa', 'ruangan', 'produk'] as $tipe) {
+            $product = $this->product($tipe);
             $res = $this->post(route('customer.pengajuan.store'), [
-                'tipe' => $tipe, 'keperluan' => 'Butuh', 'jumlah' => '2',
+                'tipe' => $tipe, 'product_id' => $product->id, 'keperluan' => 'Butuh', 'jumlah' => '2',
                 'tanggal' => now()->addDays(3)->format('Y-m-d'),
+                'rental_start' => $tipe === 'ruangan' ? now()->addDays(3)->setTime(9, 0)->format('Y-m-d H:i') : null,
+                'rental_end' => $tipe === 'ruangan' ? now()->addDays(3)->setTime(12, 0)->format('Y-m-d H:i') : null,
             ]);
-            $res->assertRedirect();
+            $res->assertSessionHasNoErrors()->assertRedirect();
         }
         $this->assertSame(3, Pengajuan::where('buyer_id', $this->customer->id)->count());
         $this->assertSame('Diajukan', Pengajuan::latest('id')->first()->status);
@@ -211,8 +230,7 @@ class UsecaseFlowTest extends TestCase
     public function test_rtpu_approve_and_reject_with_note(): void
     {
         $p = $this->pengajuan($this->customer, 'Diajukan');
-        $this->actingAs($this->rtpu);
-        $this->patch(route('rtpu.verify.layanan.approve', $p))->assertRedirect();
+        $this->approveService($p);
         $p->refresh();
         $this->assertSame('Menunggu Pembayaran', $p->status);
         $this->assertNotNull($p->order);
@@ -251,10 +269,10 @@ class UsecaseFlowTest extends TestCase
     {
         $this->actingAs($this->customer);
         $prod = $this->product('produk');
-        $prod->update(['final_price' => 200000]);
+        $prod->update(['final_price' => 200000, 'stock' => 3]);
         $this->post(route('customer.pengajuan.store'), [
             'tipe' => 'produk', 'product_id' => $prod->id, 'jumlah' => '3',
-        ]);
+        ])->assertSessionHasNoErrors();
         $p = Pengajuan::latest('id')->first();
 
         $this->actingAs($this->rtpu);
@@ -275,9 +293,11 @@ class UsecaseFlowTest extends TestCase
 
     public function test_proof_upload_rules(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAs($this->customer);
-        $p = $this->pengajuan($this->customer, 'Menunggu Pembayaran');
+        $p = $this->pengajuan($this->customer, 'Diajukan');
+        $this->approveService($p);
+        $this->actingAs($this->customer);
 
         // invalid mime rejected
         $this->post(route('customer.pengajuan.proof', $p), [
@@ -310,9 +330,11 @@ class UsecaseFlowTest extends TestCase
 
     public function test_verify_payment_guards(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $this->actingAs($this->customer);
-        $p = $this->pengajuan($this->customer, 'Menunggu Pembayaran');
+        $p = $this->pengajuan($this->customer, 'Diajukan');
+        $this->approveService($p);
+        $this->actingAs($this->customer);
         $this->post(route('customer.pengajuan.proof', $p), [
             'metode_id' => 1,
             'bukti' => UploadedFile::fake()->create('b.jpg', 100, 'image/jpeg'),
@@ -340,7 +362,7 @@ class UsecaseFlowTest extends TestCase
         $this->get(route('rtpu.riwayat'))->assertInertia(fn ($page) => $page->where('riwayat.0.code', $p->code)->where('riwayat.0.status', 'Lunas'));
         $this->get(route('rtpu.reports'))->assertInertia(fn ($page) => $page->where('summary.total_revenue', $p->order->total)->where('summary.paid_unfulfilled', 1));
         // already-verified cannot be verified again
-        $this->patch(route('rtpu.verify.bayar.accept', $proof2->id))->assertForbidden();
+        $this->patch(route('rtpu.verify.bayar.accept', $proof2->id))->assertUnprocessable();
         $this->patch(route('rtpu.verify.bayar.reject', $proof2->id), ['catatan' => 'x'])->assertForbidden();
     }
 
@@ -349,23 +371,26 @@ class UsecaseFlowTest extends TestCase
     public function test_status_transitions_and_history(): void
     {
         $this->actingAs($this->customer);
-        $this->post(route('customer.pengajuan.store'), ['tipe' => 'jasa', 'keperluan' => 'Uji', 'jumlah' => '1']);
-        $p = Pengajuan::latest('id')->first();
+        $product = $this->product('jasa');
+        $this->post(route('customer.pengajuan.store'), ['tipe' => 'jasa', 'product_id' => $product->id, 'keperluan' => 'Uji', 'jumlah' => '1'])->assertSessionHasNoErrors();
+        $p = Pengajuan::latest('id')->firstOrFail();
 
-        $this->actingAs($this->rtpu);
-        $this->patch(route('rtpu.verify.layanan.approve', $p))->assertRedirect();
+        $this->approveService($p);
         // simulate payment verified path to Diproses
         $p->refresh();
         $p->setStatus('Diproses', null, 'Admin RTPU');
         $p->save();
 
-        $this->patch(route('rtpu.status.update', $p), ['status' => 'Selesai', 'catatan' => 'Serah terima.'])->assertRedirect();
+        $this->patch(route('rtpu.status.update', $p), ['status' => 'Selesai', 'catatan' => 'Serah terima.'])->assertForbidden();
+        $p->setStatus('Hasil Diunggah', null, 'Admin RTPU');
+        $p->save();
+        $this->actingAs($this->customer)->patch(route('customer.pengajuan.jasa.confirm', $p))->assertSessionHasNoErrors()->assertRedirect();
         $p->refresh();
         $history = $p->history;
         $last = $history[count($history) - 1];
-        $this->assertSame('Diproses', $last['from']);
+        $this->assertSame('Hasil Diunggah', $last['from']);
         $this->assertSame('Selesai', $last['status']);
-        $this->assertSame('Serah terima.', $last['note']);
+        $this->assertSame('Hasil pengerjaan diterima dan dikonfirmasi oleh customer.', $last['note']);
         $this->assertNotEmpty($last['at']);
         $this->assertNotEmpty($last['by']);
         $this->assertSame('selesai', $p->order->status);

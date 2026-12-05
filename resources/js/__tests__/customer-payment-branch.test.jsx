@@ -21,6 +21,10 @@ describe('kanal pembayaran customer', () => {
         expect(html).toContain('Kirim bukti transfer sewa');
         expect(html).not.toContain('Bayar sekarang');
     });
+    it('menampilkan jatuh tempo timestamp dalam WIB, bukan zona waktu browser', () => {
+        const html = render({ item: { id: 1, code: 'P1', type: 'ruangan', status: 'Menunggu Pembayaran' }, manualPreorder: true, manualInvoice: { status: 'issued', due_at: '2026-12-04T17:30:00.000000Z', total: 1000, bank_snapshot: { id: 1, name: 'BLU', account: '123', holder: 'PNJ' } } });
+        expect(html).toContain('5/12/2026, 00.30.00 WIB');
+    });
     it('tidak menawarkan pembayaran ulang pada status Lunas', () => {
         const html = render({ item: { id: 1, code: 'P1', type: 'produk', status: 'Lunas' } });
         expect(html).toContain('Lunas');

@@ -114,6 +114,8 @@ class OpsiPricingTest extends TestCase
             'tipe' => 'ruangan',
             'product_id' => $ruangan->id,
             'jumlah' => '2',
+            'rental_start' => now('Asia/Jakarta')->addDays(10)->format('Y-m-d').' 09:00',
+            'rental_end' => now('Asia/Jakarta')->addDays(11)->format('Y-m-d').' 10:00',
             'peserta' => 10,
             'opsi' => [
                 ['id' => $snack->id, 'qty' => 1],
@@ -156,6 +158,8 @@ class OpsiPricingTest extends TestCase
             'tipe' => 'ruangan',
             'product_id' => $ruangan->id,
             'jumlah' => '2',
+            'rental_start' => now('Asia/Jakarta')->addDays(10)->format('Y-m-d').' 09:00',
+            'rental_end' => now('Asia/Jakarta')->addDays(11)->format('Y-m-d').' 10:00',
             'peserta' => 10,
             'subtotal' => 1,
             'total' => 1,
@@ -328,6 +332,8 @@ class OpsiPricingTest extends TestCase
         $this->actingAs($this->customer);
         $this->post(route('customer.pengajuan.store'), [
             'tipe' => 'ruangan', 'product_id' => $ruangan->id, 'jumlah' => '1', 'peserta' => 10,
+            'rental_start' => now('Asia/Jakarta')->addDays(10)->format('Y-m-d').' 09:00',
+            'rental_end' => now('Asia/Jakarta')->addDays(10)->format('Y-m-d').' 10:00',
             'opsi' => [['id' => $snack->id, 'qty' => 1], ['id' => $sound->id, 'qty' => 1]],
         ])->assertRedirect();
 

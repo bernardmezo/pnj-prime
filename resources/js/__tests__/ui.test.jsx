@@ -244,6 +244,31 @@ describe('Tabs + Accordion', () => {
         expect(screen.getByText('Panel dua')).toBeInTheDocument();
     });
 
+    it('supports accessible tab relationships and keyboard navigation', async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        render(<Tabs tabs={['Satu', 'Dua']} onChange={onChange}><div>Panel satu</div><div>Panel dua</div></Tabs>);
+        const first = screen.getByRole('tab', { name: 'Satu', selected: true });
+        const second = screen.getByRole('tab', { name: 'Dua', selected: false });
+        expect(screen.getByRole('tablist')).toContainElement(first);
+        expect(first).toHaveAttribute('tabindex', '0');
+        expect(second).toHaveAttribute('tabindex', '-1');
+        expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', first.id);
+        expect(first).toHaveAttribute('aria-controls', screen.getByRole('tabpanel').id);
+        first.focus();
+        await user.keyboard('{ArrowRight}');
+        expect(second).toHaveFocus();
+        expect(second).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel dua');
+        expect(onChange).toHaveBeenLastCalledWith(1);
+        await user.keyboard('{End}{ArrowRight}');
+        expect(first).toHaveFocus();
+        await user.keyboard('{ArrowLeft}');
+        expect(second).toHaveFocus();
+        await user.keyboard('{Home}');
+        expect(first).toHaveFocus();
+    });
+
     it('toggles an accordion panel', async () => {
         const user = userEvent.setup();
         render(<Accordion title="Grup">Isi grup</Accordion>);

@@ -58,7 +58,7 @@ describe('pages render with realistic controller props', () => {
         render(
             <Page
                 auth={auth}
-                item={{ ...pengajuan, status: 'Menunggu Pembayaran', total: 2220000 }}
+                item={{ ...pengajuan, type: 'produk', status: 'Menunggu Pembayaran', total: 2220000 }}
                 tagihan={{ subtotal: 2000000, ppn: 220000, total: 2220000 }}
                 clientKey="SB-Mid-client-test"
             />,
@@ -76,14 +76,14 @@ describe('pages render with realistic controller props', () => {
     it('Rtpu/Verifikasi/Layanan shows queue + review panel', async () => {
         const { default: Page } = await import('@/Pages/Rtpu/Verifikasi/Layanan.jsx');
         render(<Page auth={authRtpU} antrean={[pengajuan]} selected={pengajuan} />);
-        expect(screen.getByText('Verifikasi Pengajuan Layanan')).toBeInTheDocument();
+        expect(screen.getAllByRole('heading', { name: 'Verifikasi Pesanan' }).length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText('Panel peninjau')).toBeInTheDocument();
     });
 
     it('Rtpu/StatusLayanan shows list + stepper area', async () => {
         const { default: Page } = await import('@/Pages/Rtpu/StatusLayanan.jsx');
         render(<Page auth={authRtpU} daftar={[{ ...pengajuan, status: 'Diproses' }]} />);
-        expect(screen.getByText('Perbarui Status Layanan')).toBeInTheDocument();
+        expect(screen.getByText('Monitoring Status Layanan')).toBeInTheDocument();
     });
 
     it('P3M index + show render', async () => {
@@ -103,11 +103,11 @@ describe('pages render with realistic controller props', () => {
         expect(screen.getByText('proposal.pdf')).toBeInTheDocument();
     });
 
-    it('Direktur/Pemantauan shows tabs', async () => {
+    it('Direktur/Pemantauan shows monitoring table', async () => {
         const { default: Page } = await import('@/Pages/Direktur/Pemantauan.jsx');
         render(<Page auth={auth} produk={[produk]} layanan={[pengajuan]} />);
-        expect(screen.getByText('Produk Unggulan')).toBeInTheDocument();
-        expect(screen.getByText('Layanan')).toBeInTheDocument();
+        expect(screen.getByText('Pemantauan Produk, Sewa, dan Layanan')).toBeInTheDocument();
+        expect(screen.getByText('Kompor Biomassa')).toBeInTheDocument();
     });
 
     it('SuperAdmin Users + HakAkses + Fitur render', async () => {
@@ -145,6 +145,6 @@ describe('pages render with realistic controller props', () => {
                 filters={{}}
             />,
         );
-        expect(screen.getByText('Jelajahi seluruh katalog')).toBeInTheDocument();
+        expect(screen.getByText('Jelajahi katalog PNJ')).toBeInTheDocument();
     });
 });

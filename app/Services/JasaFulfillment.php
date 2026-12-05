@@ -26,7 +26,9 @@ class JasaFulfillment
         $actor = $request->user()->name;
 
         if ($p->jasa_auto_start && $status === 'Perkiraan Selesai') {
-            $this->expect($p, 'Dikerjakan', 'Pesanan belum berstatus Dikerjakan. Muat ulang halaman.');
+            if (! in_array($p->status, ['Lunas', 'Diproses', 'Dijadwalkan', 'Dikerjakan'], true) || ! $p->jadwal_mulai || $p->reschedule_required) {
+                throw ValidationException::withMessages(['status' => 'Jadwal pesanan belum siap. Muat ulang halaman.']);
+            }
             $data = $request->validate(['jadwal_selesai' => ['required', 'date', 'after_or_equal:'.$p->jadwal_mulai->format('Y-m-d H:i:s')]]);
             $p->jadwal_selesai = $data['jadwal_selesai'];
             $p->save();
@@ -63,7 +65,7 @@ class JasaFulfillment
         $this->expect($p, 'Diproses', 'Mulai proses pesanan sebelum menetapkan jadwal. Muat ulang halaman.');
 
         $data = $request->validate([
-            'jadwal_mulai' => 'required|date|after_or_equal:today',
+            'jadwal_mulai' => 'required|date|after_or_equal:'.now('Asia/Jakarta')->toDateString(),
             'jadwal_selesai' => 'required|date|after_or_equal:jadwal_mulai',
         ], [
             'jadwal_mulai.required' => 'Tanggal mulai pengerjaan wajib diisi.',

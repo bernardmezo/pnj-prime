@@ -26,8 +26,8 @@ class TenantVerificationController extends Controller
                 'verification_status' => $tp->verification_status,
                 'rejection_note' => $tp->rejection_note,
                 'verified_by' => $tp->verifier?->name,
-                'verified_at' => optional($tp->verified_at)->format('Y-m-d H:i'),
-                'created_at' => optional($tp->created_at)->format('Y-m-d H:i'),
+                'verified_at' => \App\Support\EventTimestamp::format($tp->verified_at, 'Y-m-d H:i'),
+                'created_at' => \App\Support\EventTimestamp::format($tp->created_at, 'Y-m-d H:i'),
                 'ktp_url' => $tp->ktp_path ? route('berkas.show', ['kind' => 'tenant-ktp', 'id' => $tp->id, 'index' => 0]) : null,
             ]);
 

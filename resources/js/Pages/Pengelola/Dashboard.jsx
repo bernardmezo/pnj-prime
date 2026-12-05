@@ -51,12 +51,12 @@ export default function PengelolaDashboard({ auth, stats = {}, recentProducts = 
             <Head title="Dashboard Pengelola · PNJ Prime" />
             <FadeIn>
                 <div className="space-y-6">
-                    <div className="relative overflow-hidden bg-white p-8 rounded-3xl border border-[var(--color-border)] shadow-card flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                    <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-card sm:p-7 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                         <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[var(--color-gold)] via-[var(--color-accent)] to-[var(--color-gold)]" aria-hidden />
                         <div>
                             <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-accent-tint)] text-[var(--color-accent)] mb-2">Admin Pengelola Unit</span>
-                            <h1 className="text-2xl font-bold text-[var(--color-ink)]">Selamat Datang, {auth?.user?.name || 'Pengelola Unit'}</h1>
-                            <p className="text-xs text-[var(--color-muted)] mt-1 max-w-2xl">Kelola katalog produk inovasi riset, pantau status kurasi kurator RTPU hingga terbit di katalog umum PNJ Prime.</p>
+                            <h1 className="font-display text-[28px] font-bold tracking-tight text-[var(--color-ink)] sm:text-3xl">Selamat Datang, {auth?.user?.name || 'Pengelola Unit'}</h1>
+                            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--color-muted)]">Kelola katalog produk inovasi riset, pantau status kurasi kurator RTPU hingga terbit di katalog umum PNJ Prime.</p>
                         </div>
                         <Link
                             href={route('pengelola.produk.create')}

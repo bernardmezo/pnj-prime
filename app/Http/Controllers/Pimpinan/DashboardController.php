@@ -37,7 +37,7 @@ class DashboardController extends Controller
                 'name' => $p->name,
                 'code' => $p->code ?? '-',
                 'researcher' => $p->owner?->name ?? '-',
-                'date' => optional($p->created_at)->format('Y-m-d'),
+                'date' => \App\Support\EventTimestamp::format($p->created_at, 'Y-m-d'),
                 'status' => $p->curation_status,
             ]);
 
@@ -51,7 +51,7 @@ class DashboardController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'role' => \App\Enums\Role::from($user->role)->label(),
-                'date' => $user->created_at?->format('Y-m-d'),
+                'date' => \App\Support\EventTimestamp::format($user->created_at, 'Y-m-d'),
             ]);
 
         return Inertia::render('Pimpinan/Dashboard', [

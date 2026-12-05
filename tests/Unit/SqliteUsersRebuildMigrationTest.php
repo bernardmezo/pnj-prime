@@ -31,7 +31,7 @@ class SqliteUsersRebuildMigrationTest extends TestCase
             $db->statement('INSERT INTO child VALUES (1, 1)');
             $db->statement('CREATE INDEX users_extra_idx ON users(extra_data)');
 
-            $migration = require __DIR__.'/../../database/migrations/2026_11_09_090615_rebuild_users_table_for_sqlite_admin_jurusan.php';
+            $migration = require __DIR__.'/../../database/draft_schema/2026_11_09_090615_rebuild_users_table_for_sqlite_admin_jurusan.php';
             $migration->up();
 
             $columns = $db->getSchemaBuilder()->getColumnListing('users');

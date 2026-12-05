@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Auth\AuthServiceInterface;
 use App\Services\Auth\LocalAuthService;
 use App\Services\SettingService;
+use App\Sso\GoogleSsoProvider;
 use App\Sso\NullSsoProvider;
 use App\Sso\SsoProvider;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,17 @@ class AppServiceProvider extends ServiceProvider
         // SSO adapter. Until PNJ supplies a real provider, this is the
         // fail-loud placeholder (see docs/SSO.md). Tests override it.
         $this->app->bind(SsoProvider::class, NullSsoProvider::class);
+
+        // Google OAuth provider — bind when SSO is enabled.
+        if (config('services.sso.enabled')) {
+            $this->app->bind('sso_provider_google', function () {
+                return new GoogleSsoProvider(
+                    config('services.sso.client_id'),
+                    config('services.sso.client_secret'),
+                    config('services.sso.redirect_uri', '${APP_URL}/sso/callback')
+                );
+            });
+        }
 
         $this->app->singleton(SettingService::class);
     }

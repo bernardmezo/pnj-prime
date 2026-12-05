@@ -6,26 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Sso\SsoException;
 use App\Sso\SsoService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
-/**
- * SSO PNJ entry points. Only registered when config('services.sso.enabled')
- * is true (see routes/web.php) — otherwise both URIs 404.
- */
+/** SSO PNJ entry points. Only registered when config('services.sso.enabled') is true. */
 class SsoController extends Controller
 {
     public function __construct(private SsoService $sso) {}
 
-    public function redirect(Request $request)
+    public function redirect(Request $request, string $provider = 'google')
     {
         $state = Str::random(40);
         $request->session()->put('sso_state', $state);
 
-        return redirect()->away($this->sso->provider()->redirectUrl($state));
+        $providerObj = $this->sso->provider($provider);
+        return redirect()->away($providerObj->redirectUrl($state));
     }
 
-    public function callback(Request $request)
+    public function callback(Request $request, string $provider = 'google')
     {
         $expected = $request->session()->pull('sso_state');
 
@@ -35,7 +32,7 @@ class SsoController extends Controller
 
         try {
             $user = $this->sso->findOrCreateCustomer(
-                $this->sso->provider()->resolveIdentity($request)
+                $this->sso->provider($provider)->resolveIdentity($request)
             );
         } catch (SsoException $e) {
             return redirect()->route('login')->withErrors(['email' => $e->getMessage()]);

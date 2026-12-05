@@ -32,5 +32,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Override in CI with: -->
+        <!-- DB_CONNECTION=pgsql DB_DATABASE=pnj_prime_test -->
     </php>
 </phpunit>

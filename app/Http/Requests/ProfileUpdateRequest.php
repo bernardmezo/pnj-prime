@@ -107,7 +107,16 @@ class ProfileUpdateRequest extends FormRequest
             $rules['institution'] = ['nullable', 'string', 'max:255'];
             $rules['unit_name'] = ['nullable', 'string', 'max:150'];
             $rules['jurusan'] = ['nullable', 'string', 'max:100'];
-            $rules['nik_npwp'] = ['nullable', 'string', 'max:32', new NumericOnly()];
+            // Validasi format NIK (16 digit) atau NPWP (16-20 digit)
+            $rules['nik_npwp'] = ['nullable', 'string', 'max:32', function ($attribute, $value, $fail) use ($user) {
+                if ($value === null || $value === '') {
+                    return;
+                }
+                // NIK: 16 digit, NPWP: 16-20 digit
+                if (! preg_match('/^\d{16}$/', $value) && ! preg_match('/^\d{16,20}$/', $value)) {
+                    $fail('NIK harus 16 digit atau NPWP harus 16-20 digit.');
+                }
+            }];
             $rules['nip'] = ['nullable', 'string', 'max:30', new NumericOnly()];
         }
 
@@ -132,6 +141,7 @@ class ProfileUpdateRequest extends FormRequest
             'institution.required' => 'Nama instansi/perusahaan wajib diisi.',
             'penanggung_jawab.required' => 'Nama penanggung jawab wajib diisi.',
             'contact_person.required' => 'Nama contact person wajib diisi.',
+            'nik_npwp.regex' => 'NIK harus terdiri dari 16 digit angka atau NPWP harus 16-20 digit angka.',
         ];
     }
 

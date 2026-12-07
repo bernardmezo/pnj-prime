@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureCustomerProfileComplete;
 use App\Http\Middleware\EnsureFitur;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureRole;
@@ -25,15 +26,18 @@ return Application::configure(basePath: dirname(__DIR__))
             PreserveIntendedUrl::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            EnsureCustomerProfileComplete::class,
         ]);
 
         // Register role guard middleware — usage: middleware('role:admin_rtpu')
         // Granular RBAC gate — usage: middleware('permission:verifikasi,Verifikasi')
         // Feature-flag gate — usage: middleware('fitur:pengajuan')
+        // Customer profile completion gate — usage: middleware('customer.profile')
         $middleware->alias([
             'role' => EnsureRole::class,
             'permission' => EnsurePermission::class,
             'fitur' => EnsureFitur::class,
+            'customer.profile' => EnsureCustomerProfileComplete::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

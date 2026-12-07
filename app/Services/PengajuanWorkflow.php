@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Pengajuan;
+use App\Models\AuditLog;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -139,7 +140,19 @@ class PengajuanWorkflow
             if ($note) {
                 $pengajuan->catatan_peninjau = $note;
             }
+            $oldStatus = $current;
             $pengajuan->save();
+
+            // Catat audit log transisi status
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'action' => 'status_transition',
+                'entity_type' => 'Pengajuan',
+                'entity_id' => $pengajuan->id,
+                'old_values' => ['status' => $oldStatus],
+                'new_values' => ['status' => $targetStatus],
+                'ip_address' => null,
+            ]);
 
             // When moving to 'Menunggu Pembayaran', generate the Order + OrderItem + Tax snapshot if not already created
             if ($targetStatus === 'Menunggu Pembayaran' && ! $pengajuan->order) {

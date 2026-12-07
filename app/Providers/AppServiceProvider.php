@@ -6,12 +6,16 @@ use App\Models\User;
 use App\Services\Auth\AuthServiceInterface;
 use App\Services\Auth\LocalAuthService;
 use App\Services\SettingService;
-use App\Sso\GoogleSsoProvider;
 use App\Sso\NullSsoProvider;
 use App\Sso\SsoProvider;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Socialite\Facades\Socialite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,18 +33,15 @@ class AppServiceProvider extends ServiceProvider
             LocalAuthService::class,
         );
 
-        // SSO adapter. Until PNJ supplies a real provider, this is the
+        // SSO PNJ adapter. Until PNJ supplies a real provider, this is the
         // fail-loud placeholder (see docs/SSO.md). Tests override it.
         $this->app->bind(SsoProvider::class, NullSsoProvider::class);
 
-        // Google OAuth provider — bind when SSO is enabled.
-        if (config('services.sso.enabled')) {
-            $this->app->bind('sso_provider_google', function () {
-                return new GoogleSsoProvider(
-                    config('services.sso.client_id'),
-                    config('services.sso.client_secret'),
-                    config('services.sso.redirect_uri', '${APP_URL}/sso/callback')
-                );
+        // Google OAuth provider — bind when Google credentials are configured
+        // (separate from PNJ SSO flag so both can coexist independently).
+        if (config('services.google.client_id') && config('services.google.client_secret')) {
+            $this->app->bind('google_oauth_provider', function () {
+                return new Socialite;
             });
         }
 
@@ -54,16 +55,16 @@ class AppServiceProvider extends ServiceProvider
     {
         Vite::prefetch(concurrency: 3);
 
-        \Illuminate\Support\Facades\RateLimiter::for('otp-request', function (\Illuminate\Http\Request $request) {
+        RateLimiter::for('otp-request', function (Request $request) {
             return [
-                \Illuminate\Cache\RateLimiting\Limit::perMinute(5)->by('request-ip:'.$request->ip()),
-                \Illuminate\Cache\RateLimiting\Limit::perHour(5)->by('request-email:'.hash('sha256', strtolower((string) $request->input('email')))),
+                Limit::perMinute(5)->by('request-ip:'.$request->ip()),
+                Limit::perHour(5)->by('request-email:'.hash('sha256', strtolower((string) $request->input('email')))),
             ];
         });
-        \Illuminate\Support\Facades\RateLimiter::for('otp-verify', function (\Illuminate\Http\Request $request) {
+        RateLimiter::for('otp-verify', function (Request $request) {
             return [
-                \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('verify-ip:'.$request->ip()),
-                \Illuminate\Cache\RateLimiting\Limit::perMinutes(10, 5)->by('verify-email:'.hash('sha256', strtolower((string) $request->input('email')))),
+                Limit::perMinute(10)->by('verify-ip:'.$request->ip()),
+                Limit::perMinutes(10, 5)->by('verify-email:'.hash('sha256', strtolower((string) $request->input('email')))),
             ];
         });
 
@@ -74,7 +75,7 @@ class AppServiceProvider extends ServiceProvider
         Route::pattern('opsi', '[0-9]+');
 
         // Super Admin bypasses all policy checks
-        \Illuminate\Support\Facades\Gate::before(function (User $user, string $ability) {
+        Gate::before(function (User $user, string $ability) {
             return $user->role === 'super_admin' ? true : null;
         });
     }

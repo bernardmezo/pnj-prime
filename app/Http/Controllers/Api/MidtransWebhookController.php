@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\AuditLog;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\Pengajuan;

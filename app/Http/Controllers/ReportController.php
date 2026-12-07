@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Order;
+use App\Models\Pengajuan;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,8 +20,8 @@ class ReportController extends Controller
 
         $summary = [
             'total_orders' => (clone $ordersQuery)->count(),
-            'total_revenue' => (clone $ordersQuery)->whereIn('status', ['lunas', 'diproses', 'selesai'])->sum('total'),
-            'total_tax' => (clone $ordersQuery)->whereIn('status', ['lunas', 'diproses', 'selesai'])->sum('tax_amount'),
+            'total_revenue' => (int) ((clone $ordersQuery)->whereIn('status', ['lunas', 'diproses', 'selesai'])->sum('total')),
+            'total_tax' => (int) ((clone $ordersQuery)->whereIn('status', ['lunas', 'diproses', 'selesai'])->sum('tax_amount')),
             'pending_payment' => (clone $ordersQuery)->where('status', 'menunggu_pembayaran')->count(),
             'paid_unfulfilled' => (clone $ordersQuery)->where('status', 'lunas')->count(),
             'pending_verification' => (clone $ordersQuery)->where('status', 'menunggu_verifikasi')->count(),
@@ -59,7 +60,7 @@ class ReportController extends Controller
                 'created_at' => $l->created_at?->copy()->timezone('Asia/Jakarta')->format('Y-m-d H:i:s'),
             ]);
 
-        $topServices = \App\Models\Pengajuan::with('product:id,name')
+        $topServices = Pengajuan::with('product:id,name')
             ->whereBetween('created_at', [$startDate.' 00:00:00', $endDate.' 23:59:59'])
             ->whereNotNull('product_id')
             ->get(['id', 'product_id', 'total'])

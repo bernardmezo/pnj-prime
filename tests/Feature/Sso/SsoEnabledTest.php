@@ -3,7 +3,6 @@
 namespace Tests\Feature\Sso;
 
 use App\Models\User;
-use App\Sso\SsoProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakeSsoProvider;
 use Tests\TestCase;
@@ -22,6 +21,19 @@ class SsoEnabledTest extends TestCase
         $_SERVER['SSO_ENABLED'] = 'true';
         putenv('SSO_ENABLED=true');
 
+        // SSO config requires these for the provider binding
+        $_ENV['SSO_PNJ_CLIENT_ID'] = 'test-client-id';
+        $_SERVER['SSO_PNJ_CLIENT_ID'] = 'test-client-id';
+        putenv('SSO_PNJ_CLIENT_ID=test-client-id');
+
+        $_ENV['SSO_PNJ_CLIENT_SECRET'] = 'test-client-secret';
+        $_SERVER['SSO_PNJ_CLIENT_SECRET'] = 'test-client-secret';
+        putenv('SSO_PNJ_CLIENT_SECRET=test-client-secret');
+
+        $_ENV['SSO_PNJ_REDIRECT_URI'] = 'http://localhost/sso/callback';
+        $_SERVER['SSO_PNJ_REDIRECT_URI'] = 'http://localhost/sso/callback';
+        putenv('SSO_PNJ_REDIRECT_URI=http://localhost/sso/callback');
+
         parent::setUp();
 
         $this->assertTrue((bool) config('services.sso.enabled'));
@@ -37,7 +49,8 @@ class SsoEnabledTest extends TestCase
 
     private function bindProvider(array $identity): void
     {
-        $this->app->instance(SsoProvider::class, new FakeSsoProvider($identity));
+        // SsoService::provider('google') resolves 'sso_provider_google' from container
+        $this->app->instance('sso_provider_google', new FakeSsoProvider($identity));
     }
 
     /** Start the handshake and return the `state` the provider echoes back. */

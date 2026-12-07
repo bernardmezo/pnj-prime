@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AcademicCalendarController;
 use App\Http\Controllers\Admin\ExternalLinkController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TaxRateController;
@@ -12,14 +13,17 @@ use App\Http\Controllers\Customer\PengajuanController as CustomerPengajuanContro
 use App\Http\Controllers\Customer\RiwayatController as CustomerRiwayatController;
 use App\Http\Controllers\Customer\TenantProfileController as CustomerTenantProfileController;
 use App\Http\Controllers\Direktur\DashboardController as DirekturDashboardController;
-use App\Http\Controllers\Direktur\PemantauanController as DirekturController;
 use App\Http\Controllers\Direktur\MonitoringPesananController;
+use App\Http\Controllers\Direktur\PemantauanController as DirekturController;
 use App\Http\Controllers\FileController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\P3M\DashboardController as P3MDashboardController;
 use App\Http\Controllers\P3M\OpsiController as P3MOpsiController;
 use App\Http\Controllers\P3M\ProdukUnggulanController;
 use App\Http\Controllers\Pengelola\DashboardController as PengelolaDashboardController;
+use App\Http\Controllers\Pengelola\PesananController;
 use App\Http\Controllers\Pengelola\ProductController as PengelolaProductController;
+use App\Http\Controllers\PickupPhotoController;
 use App\Http\Controllers\Pimpinan\DashboardController as PimpinanDashboardController;
 use App\Http\Controllers\Pimpinan\ProductCurationController as PimpinanProductCurationController;
 use App\Http\Controllers\Pimpinan\VerifikasiAkunController;
@@ -42,6 +46,7 @@ use App\Http\Controllers\SuperAdmin\FiturController as SuperAdminFiturController
 use App\Http\Controllers\SuperAdmin\HakAksesController as SuperAdminHakController;
 use App\Http\Controllers\SuperAdmin\PengelolaApplicationController as SuperAdminPengelolaApplicationController;
 use App\Http\Controllers\SuperAdmin\UsersController as SuperAdminUsersController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -57,7 +62,7 @@ Route::get('/catalog/{product:slug}', [CatalogController::class, 'show'])->name(
 // checkout tujuan sebagai intended URL, baru redirect ke halaman login. Tanpa ini,
 // setelah login guest selalu jatuh ke dashboard karena tidak pernah menyentuh
 // route customer.pengajuan.create (yang ditangkap PreserveIntendedUrl) sebelum login.
-Route::get('/lanjut-checkout', function (\Illuminate\Http\Request $request) {
+Route::get('/lanjut-checkout', function (Request $request) {
     $target = $request->query('redirect_to');
 
     if ($target) {
@@ -84,10 +89,10 @@ if (app()->environment('local')) {
 }
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/kalender', [\App\Http\Controllers\AcademicCalendarController::class, 'index'])->name('calendar.master')->middleware('role:admin_rtpu,admin_pengelola,admin_jurusan');
-    Route::post('/kalender/tanggal-merah', [\App\Http\Controllers\AcademicCalendarController::class, 'storeClosedDate'])->name('calendar.closed.store')->middleware('role:admin_rtpu');
-    Route::delete('/kalender/tanggal-merah/{academicCalendarDate}', [\App\Http\Controllers\AcademicCalendarController::class, 'destroyClosedDate'])->name('calendar.closed.destroy')->middleware('role:admin_rtpu');
-    Route::get('/pickup/{pengajuan}/photo', \App\Http\Controllers\PickupPhotoController::class)->name('pickup.photo');
+    Route::get('/kalender', [AcademicCalendarController::class, 'index'])->name('calendar.master')->middleware('role:admin_rtpu,admin_pengelola,admin_jurusan');
+    Route::post('/kalender/tanggal-merah', [AcademicCalendarController::class, 'storeClosedDate'])->name('calendar.closed.store')->middleware('role:admin_rtpu');
+    Route::delete('/kalender/tanggal-merah/{academicCalendarDate}', [AcademicCalendarController::class, 'destroyClosedDate'])->name('calendar.closed.destroy')->middleware('role:admin_rtpu');
+    Route::get('/pickup/{pengajuan}/photo', PickupPhotoController::class)->name('pickup.photo');
     Route::get('/dashboard', function () {
         return Inertia::render('Dashboard');
     })->name('dashboard');
@@ -175,8 +180,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/verifikasi/produk/{produk}/reject', [RtpuProductCurationController::class, 'reject'])->name('verify.produk.reject')->middleware(['fitur:verifikasi', 'permission:verifikasi,Verifikasi']);
         Route::get('/status', [RtpuStatusController::class, 'index'])->name('status')->middleware(['fitur:pengajuan', 'permission:pengajuan,Lihat']);
         Route::patch('/status/{pengajuan}', [RtpuStatusController::class, 'update'])->name('status.update')->middleware(['fitur:pengajuan', 'permission:pengajuan,Ubah']);
-        Route::get('/pesanan', [\App\Http\Controllers\Pengelola\PesananController::class, 'index'])->name('pesanan.index')->middleware(['fitur:katalog', 'permission:katalog,Lihat']);
-        Route::patch('/pesanan/{pengajuan}', [\App\Http\Controllers\Pengelola\PesananController::class, 'update'])->name('pesanan.update')->middleware(['fitur:katalog', 'permission:katalog,Ubah']);
+        Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index')->middleware(['fitur:katalog', 'permission:katalog,Lihat']);
+        Route::patch('/pesanan/{pengajuan}', [PesananController::class, 'update'])->name('pesanan.update')->middleware(['fitur:katalog', 'permission:katalog,Ubah']);
         Route::get('/layanan', [RtpuLayananController::class, 'index'])->name('layanan')->middleware(['fitur:katalog', 'permission:katalog,Lihat']);
         Route::get('/layanan/create', [RtpuLayananController::class, 'create'])->name('layanan.form')->middleware(['fitur:katalog', 'permission:katalog,Tambah']);
         Route::post('/layanan', [RtpuLayananController::class, 'store'])->name('layanan.store')->middleware(['fitur:katalog', 'permission:katalog,Tambah']);
@@ -258,8 +263,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ---- Use-case model: Admin Pengelola Unit ----
     Route::middleware('role:admin_pengelola,admin_jurusan')->prefix('pengelola')->name('pengelola.')->group(function () {
         Route::get('/dashboard', PengelolaDashboardController::class)->name('dashboard')->middleware(['fitur:katalog', 'permission:katalog,Lihat']);
-        Route::get('/pesanan', [\App\Http\Controllers\Pengelola\PesananController::class, 'index'])->name('pesanan.index')->middleware(['fitur:katalog', 'permission:katalog,Lihat']);
-        Route::patch('/pesanan/{pengajuan}', [\App\Http\Controllers\Pengelola\PesananController::class, 'update'])->name('pesanan.update')->middleware(['fitur:katalog', 'permission:katalog,Ubah']);
+        Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index')->middleware(['fitur:katalog', 'permission:katalog,Lihat']);
+        Route::patch('/pesanan/{pengajuan}', [PesananController::class, 'update'])->name('pesanan.update')->middleware(['fitur:katalog', 'permission:katalog,Ubah']);
         Route::get('/produk', [PengelolaProductController::class, 'index'])->name('produk.index')->middleware(['fitur:katalog', 'permission:katalog,Lihat']);
         Route::get('/produk/create', [PengelolaProductController::class, 'create'])->name('produk.create')->middleware(['fitur:katalog', 'permission:katalog,Tambah']);
         Route::post('/produk', [PengelolaProductController::class, 'store'])->name('produk.store')->middleware(['fitur:katalog', 'permission:katalog,Tambah']);
@@ -290,10 +295,18 @@ if (config('services.sso.enabled')) {
     });
 }
 
+// Google OAuth 2.0 — registered only when credentials are configured.
+if (config('services.google.client_id') && config('services.google.client_secret')) {
+    Route::middleware('guest')->group(function () {
+        Route::get('/auth/google/redirect', [SsoController::class, 'googleRedirect'])->name('google.redirect');
+        Route::get('/auth/google/callback', [SsoController::class, 'googleCallback'])->name('google.callback');
+    });
+}
+
 require __DIR__.'/auth.php';
 
 Route::middleware('auth')->group(function () {
-    Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.read');
-    Route::post('/notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 });

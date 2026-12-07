@@ -349,12 +349,6 @@ parameters:
 			path: app/Http/Controllers/Auth/OtpPasswordResetController.php
 
 		-
-			message: '#^Call to static method login\(\) on an unknown class App\\Http\\Controllers\\Auth\\Auth\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Http/Controllers/Auth/SsoController.php
-
-		-
 			message: '#^Call to an undefined static method App\\Models\\AcademicCalendarDate\:\:where\(\)\.$#'
 			identifier: staticMethod.notFound
 			count: 1

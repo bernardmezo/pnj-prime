@@ -15,7 +15,7 @@ export default function SpeedLines({ size = 'md', direction = 'horizontal', clas
         sm: ['3rem', '2rem', '1.25rem'],
         md: ['5rem', '3.25rem', '2rem'],
         lg: ['8rem', '5.25rem', '3rem'],
-    }[size];
+    }[size] ?? ['5rem', '3.25rem', '2rem'];
 
     const lineHeight = size === 'lg' ? '3px' : size === 'md' ? '2px' : '1px';
     const isVertical = direction === 'vertical';

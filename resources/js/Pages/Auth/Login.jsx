@@ -2,6 +2,7 @@ import Checkbox from '@/Components/ui/Checkbox';
 import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
 import AuthLayout from '@/Layouts/AuthLayout';
+import GoogleAuthButton from '@/Components/GoogleAuthButton';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react';
 import { useState } from 'react';
@@ -191,8 +192,21 @@ export function LoginForm({ status, canResetPassword }) {
                     {processing ? 'Memproses…' : 'Masuk →'}
                 </PrimaryButton>
 
-                <p className="mt-6 border-t pt-5 text-center text-sm" style={{ borderColor: 'var(--color-border)', color: 'var(--color-muted)' }}>
-                    Pengguna eksternal perlu mendaftar terlebih dahulu.{' '}
+                <div className="relative mt-6">
+                    <div className="absolute inset-0 flex items-center">
+                        <div className="w-full border-t" style={{ borderColor: 'var(--color-border)' }} />
+                    </div>
+                    <div className="relative flex justify-center text-sm">
+                        <span className="px-4 bg-white" style={{ color: 'var(--color-muted)' }}>
+                            atau
+                        </span>
+                    </div>
+                </div>
+
+                <GoogleAuthButton className="mt-4" />
+
+                <p className="mt-6 text-center text-sm" style={{ color: 'var(--color-muted)' }}>
+                    Pengguna eksternal bisa mendaftar dengan email atau Google.{' '}
                     <Link href={route('register')} className="font-semibold underline underline-offset-4" style={{ color: 'var(--color-accent-hover)' }}>
                         Daftar di sini
                     </Link>
@@ -207,7 +221,10 @@ export function LoginForm({ status, canResetPassword }) {
 
 export default function Login({ status, canResetPassword }) {
     return (
-        <AuthLayout title="Selamat datang kembali." subtitle="Civitas PNJ masuk dengan SSO; pengguna eksternal masuk dengan email dan kata sandi.">
+        <AuthLayout
+            title="Selamat datang kembali."
+            subtitle="Masuk dengan email dan kata sandi, atau gunakan akun Google Anda. Akun staf dibuat oleh Super Admin."
+        >
             <Head title="Masuk" />
             <AuthTabs active="login" />
             <LoginForm status={status} canResetPassword={canResetPassword} />

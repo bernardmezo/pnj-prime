@@ -5,13 +5,15 @@ import clsx from 'clsx';
  * Tipis, transparan, dan mudah diatur ukuran/warna/opasitasnya lewat props.
  *
  * Props:
- *   size      'sm' | 'md' | 'lg' — lebar visual (default md)
+ *   size      'sm' | 'md' | 'lg' | 'xl' — lebar visual (default md)
  *   opacity   0–1 (default 0.15)
  *   color     warna stroke (default var(--color-gold))
  *   stroke    ketebalan garis (default 2)
  *   className
  *
  * Perhatikan `prefers-reduced-motion` — tidak ada animasi.
+ * Saat `size` tidak dikenali, width/dheight akan fallback ke nilai `md` agar
+ * tidak pernah menghasilkan `width = undefined` maupun `height = NaN`.
  */
 export default function SwooshLine({
     size = 'md',
@@ -20,9 +22,9 @@ export default function SwooshLine({
     stroke = 2,
     className,
 }) {
-    const widths = { sm: 240, md: 400, lg: 640 };
+    const widths = { sm: 240, md: 400, lg: 640, xl: 880 };
     const heightRatio = 140 / 400;
-    const width = widths[size];
+    const width = widths[size] ?? widths.md;
     const height = Math.round(width * heightRatio);
 
     return (

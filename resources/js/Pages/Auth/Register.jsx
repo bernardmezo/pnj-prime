@@ -5,6 +5,7 @@ import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import AuthLayout from '@/Layouts/AuthLayout';
+import GoogleAuthButton from '@/Components/GoogleAuthButton';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { CheckCircle2, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
@@ -296,6 +297,20 @@ export default function Register({ internalRoles = [] }) {
                             Akun langsung aktif setelah mendaftar.
                         </p>
                     </div>
+
+                    <GoogleAuthButton className="mb-4" />
+
+                    <div className="relative mb-4">
+                        <div className="absolute inset-0 flex items-center">
+                            <div className="w-full border-t" style={{ borderColor: 'var(--color-border)' }} />
+                        </div>
+                        <div className="relative flex justify-center text-sm">
+                            <span className="px-4 bg-white" style={{ color: 'var(--color-muted)' }}>
+                                atau daftar dengan email
+                            </span>
+                        </div>
+                    </div>
+
                     <div>
                         <InputLabel htmlFor="name" value="Nama lengkap" />
                         <TextInput id="name" name="name" value={extForm.data.name} className="mt-1 block w-full" autoComplete="name" onChange={(e) => extForm.setData('name', e.target.value)} required placeholder="" />

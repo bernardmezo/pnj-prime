@@ -71,8 +71,10 @@ class HandleInertiaRequests extends Middleware
                         : 0,
                 ]
                 : null,
-            // SSO is off unless explicitly enabled; the login button reads this.
+            // SSO PNJ is off unless explicitly enabled; the SSO PNJ login button reads this.
             'sso_enabled' => (bool) config('services.sso.enabled'),
+            // Google OAuth 2.0 ("Continue with Google") for external customers.
+            'google_oauth_enabled' => (bool) (config('services.google.client_id') && config('services.google.client_secret')),
         ];
     }
 }

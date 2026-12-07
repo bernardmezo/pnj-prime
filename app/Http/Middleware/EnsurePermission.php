@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AuditLog;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,6 +22,18 @@ class EnsurePermission
         }
 
         if (! $user->canDo($fitur, $aksi)) {
+            // Catat audit log penolakan permission
+            AuditLog::create([
+                'user_id' => auth()->id(),
+                'action' => 'permission_denied',
+                'entity_type' => 'Permission',
+                'entity_id' => "{$fitur}/{$aksi}",
+                'old_values' => [],
+                'new_values' => [],
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+
             if ($request->expectsJson() || $request->inertia()) {
                 return response()->json(['message' => 'Forbidden.'], 403);
             }

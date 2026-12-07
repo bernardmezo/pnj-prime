@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Rules\NpwpRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -40,7 +41,7 @@ class StorePengajuanApiRequest extends FormRequest
             'rental_end' => ['nullable', 'required_if:tipe,ruangan', 'date', 'after:rental_start'],
             'renter_data' => ['nullable', 'array'],
             'renter_data.company_name' => ['nullable', 'string', 'max:255'],
-            'renter_data.npwp' => ['nullable', 'string', 'max:30'],
+            'renter_data.npwp' => ['nullable', new NpwpRule, 'string', 'max:30'],
             'renter_data.ktp_number' => ['nullable', 'string', 'size:16'],
             'renter_data.contact_person' => ['nullable', 'string', 'max:255'],
             'renter_data.contact_phone' => ['nullable', 'string', 'max:20'],

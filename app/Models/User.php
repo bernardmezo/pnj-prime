@@ -101,6 +101,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'unit_name',
         'unit_id',
         'meta',
+        'google_id',
+        'avatar_url',
+        'google_connected_at',
+        'email_verified_at',
     ];
 
     /**
@@ -128,6 +132,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'is_active' => 'boolean',
             'pdp_consent_at' => 'datetime',
             'meta' => 'array',
+            'google_connected_at' => 'datetime',
         ];
     }
 

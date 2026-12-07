@@ -65,6 +65,14 @@ return new class extends Migration
             if ($count !== 1) {
                 throw new RuntimeException('Unsupported users role constraint; refusing rebuild.');
             }
+
+            // Also fix account_origin constraint to include 'google'
+            $pattern2 = '/CHECK\s*\(\s*["`\[]?account_origin["`\]]?\s+IN\s*\(\s*\'[^\']*\'(?:\s*,\s*\'[^\']*\')*\s*\)\s*\)/i';
+            $replacement2 = "CHECK (account_origin IN ('local_simulation', 'sso_pnj', 'google'))";
+            $updated = preg_replace($pattern2, $replacement2, $updated, -1, $count2);
+            if ($count2 !== 1) {
+                throw new RuntimeException('Unsupported users account_origin constraint; refusing rebuild.');
+            }
         } else {
             // Preserve the known UUID-compatible definitions, including Laravel's
             // VARCHAR NOT NULL column with a separate single-column primary key.

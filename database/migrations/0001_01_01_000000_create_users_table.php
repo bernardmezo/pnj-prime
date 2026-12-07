@@ -28,6 +28,7 @@ return new class extends Migration
             $table->enum('account_origin', [
                 'local_simulation',
                 'sso_pnj',
+                'google',
             ])->default('local_simulation');
 
             $table->string('phone', 20)->nullable();

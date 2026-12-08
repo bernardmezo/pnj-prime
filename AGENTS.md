@@ -23,7 +23,7 @@
 ### Unidirectional Flow (mandatory)
 
 ```
-Route → Middleware (auth·verified·role·fitur·permission)
+Route → Middleware (auth·role·fitur·permission)
       → Thin Controller (<60 lines) → FormRequest → Policy → Service → Model
 ```
 
@@ -76,7 +76,7 @@ Route → Middleware (auth·verified·role·fitur·permission)
 ## 5. Security, RBAC, SSO & Privacy (UU PDP)
 
 ### 3-Layer Server-Side RBAC
-1. `auth` + `verified` middleware
+1. `auth` middleware
 2. `role:` / `fitur:` / `permission:` middleware (`EnsureRole`, `EnsureFitur`, `EnsurePermission`)
 3. Object-level **Policy** (ownership/unit scope) — never UI-only hiding
 - `super_admin` always bypasses granular checks (`User::canDo()` returns true)
@@ -99,8 +99,8 @@ Route → Middleware (auth·verified·role·fitur·permission)
 - SSO only creates `customer` role; staff emails not auto-created/elevated
 - `SSO_ENABLED` + `SSO_PNJ_*` vars missing from `.env`/`.env.example` (T-23)
 
-### Email Verification (T-28)
-- `User` does not implement `MustVerifyEmail` → `verified` middleware is no-op. Implement if required.
+### Email Verification
+- Email verification is not required. Do not add `MustVerifyEmail`, verification routes, or `verified` middleware unless the product requirement changes.
 
 ---
 

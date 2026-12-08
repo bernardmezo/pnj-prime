@@ -3,56 +3,47 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class EmailVerificationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_email_verification_screen_can_be_rendered(): void
+    public function test_unverified_user_can_open_authenticated_dashboard(): void
     {
+        $this->withoutVite();
         $user = User::factory()->unverified()->create();
 
-        $response = $this->actingAs($user)->get('/verify-email');
-
-        $response->assertStatus(200);
+        $this->actingAs($user)->get(route('dashboard'))->assertOk();
     }
 
-    public function test_email_can_be_verified(): void
+    public function test_email_verification_endpoints_are_not_registered(): void
     {
         $user = User::factory()->unverified()->create();
 
-        Event::fake();
-
-        $verificationUrl = URL::temporarySignedRoute(
-            'verification.verify',
-            now()->addMinutes(60),
-            ['id' => $user->id, 'hash' => sha1($user->email)]
-        );
-
-        $response = $this->actingAs($user)->get($verificationUrl);
-
-        Event::assertDispatched(Verified::class);
-        $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+        $this->actingAs($user)->get('/verify-email')->assertNotFound();
+        $this->post('/email/verification-notification')->assertNotFound();
     }
 
-    public function test_email_is_not_verified_with_invalid_hash(): void
+    public function test_registration_does_not_send_email_verification_notification(): void
     {
-        $user = User::factory()->unverified()->create();
+        Notification::fake();
 
-        $verificationUrl = URL::temporarySignedRoute(
-            'verification.verify',
-            now()->addMinutes(60),
-            ['id' => $user->id, 'hash' => sha1('wrong-email')]
-        );
+        $response = $this->post('/register', [
+            'name' => 'Nadia Pengguna',
+            'email' => 'nadia@example.test',
+            'password' => 'StrongPass123!',
+            'password_confirmation' => 'StrongPass123!',
+            'terms' => true,
+        ]);
 
-        $this->actingAs($user)->get($verificationUrl);
+        $response->assertRedirect(route('dashboard', absolute: false));
+        Notification::assertNothingSent();
 
-        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+        $user = User::where('email', 'nadia@example.test')->firstOrFail();
+        $this->assertTrue($user->is_active);
+        $this->assertSame('active', $user->account_status);
     }
 }

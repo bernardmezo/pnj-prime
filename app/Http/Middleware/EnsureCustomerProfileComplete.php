@@ -9,11 +9,10 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Ensure customer has completed their tenant profile.
+ * Ensure external customers have completed their tenant profile.
  *
- * If a customer (role: customer) accesses any page except the tenant-profile
- * page and they don't have a tenant profile, redirect them to the tenant
- * profile page to complete their data.
+ * PNJ SSO customers are internal civitas accounts and do not need a tenant
+ * profile. Other customers must complete one before accessing customer pages.
  */
 class EnsureCustomerProfileComplete
 {
@@ -41,8 +40,7 @@ class EnsureCustomerProfileComplete
     {
         $user = Auth::user();
 
-        // Only apply to authenticated customers
-        if (! $user || ! $user->isCustomer()) {
+        if (! $user || ! $user->isExternalCustomer()) {
             return $next($request);
         }
 
@@ -63,7 +61,7 @@ class EnsureCustomerProfileComplete
 
             return redirect()
                 ->route('customer.tenant.show')
-                ->with('info', 'Silakan lengkapi profil usaha Anda terlebih dahulu untuk mengakses fitur ini.');
+                ->with('info', 'Silakan lengkapi profil customer eksternal terlebih dahulu untuk mengakses fitur ini.');
         }
 
         return $next($request);

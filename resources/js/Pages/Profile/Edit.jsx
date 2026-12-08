@@ -5,7 +5,7 @@ import { Card, FadeIn, isInternalRole, roleLabel } from '@/Components/ui';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
 
-export default function Edit({ auth, mustVerifyEmail, status }) {
+export default function Edit({ auth }) {
     const internal = isInternalRole(auth?.user?.role);
 
     const content = (
@@ -21,7 +21,7 @@ export default function Edit({ auth, mustVerifyEmail, status }) {
             </p>
             <div className="mx-auto max-w-3xl space-y-5">
                 <Card className="p-6 sm:p-8">
-                    <UpdateProfileInformationForm mustVerifyEmail={mustVerifyEmail} status={status} className="max-w-xl" />
+                    <UpdateProfileInformationForm className="max-w-xl" />
                 </Card>
                 <Card className="p-6 sm:p-8">
                     <UpdatePasswordForm className="max-w-xl" />

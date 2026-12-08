@@ -12,7 +12,7 @@ paths:
 ## Alur satu arah
 
 ```
-Route → Middleware (auth · verified · role · fitur · permission) → Controller (tipis)
+Route → Middleware (auth · role · fitur · permission) → Controller (tipis)
       → FormRequest (validasi) → Policy (otorisasi objek) → Service (logika bisnis) → Model
 ```
 

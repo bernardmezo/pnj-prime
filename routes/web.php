@@ -38,7 +38,6 @@ use App\Http\Controllers\Rtpu\OpsiController as RtpuOpsiController;
 use App\Http\Controllers\Rtpu\ProductCurationController as RtpuProductCurationController;
 use App\Http\Controllers\Rtpu\RiwayatController as RtpuRiwayatController;
 use App\Http\Controllers\Rtpu\StatusController as RtpuStatusController;
-use App\Http\Controllers\Rtpu\TenantVerificationController;
 use App\Http\Controllers\Rtpu\VerifikasiController as RtpuVerifikasiController;
 use App\Http\Controllers\SuperAdmin\CategoryController as SuperAdminCategoryController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
@@ -88,7 +87,7 @@ if (app()->environment('local')) {
     })->name('dev.uikit');
 }
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('/kalender', [AcademicCalendarController::class, 'index'])->name('calendar.master')->middleware('role:admin_rtpu,admin_pengelola,admin_jurusan');
     Route::post('/kalender/tanggal-merah', [AcademicCalendarController::class, 'storeClosedDate'])->name('calendar.closed.store')->middleware('role:admin_rtpu');
     Route::delete('/kalender/tanggal-merah/{academicCalendarDate}', [AcademicCalendarController::class, 'destroyClosedDate'])->name('calendar.closed.destroy')->middleware('role:admin_rtpu');
@@ -197,8 +196,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/metode/{metode}', [RtpuMetodeController::class, 'update'])->name('metode.update')->middleware(['fitur:pembayaran', 'permission:pembayaran,Ubah']);
         Route::delete('/metode/{metode}', [RtpuMetodeController::class, 'destroy'])->name('metode.destroy')->middleware(['fitur:pembayaran', 'permission:pembayaran,Hapus']);
         Route::get('/riwayat', [RtpuRiwayatController::class, 'index'])->name('riwayat')->middleware(['fitur:pengajuan', 'permission:pengajuan,Lihat']);
-        Route::get('/tenants', [TenantVerificationController::class, 'index'])->name('tenants.index')->middleware(['fitur:tenant', 'permission:tenant,Lihat']);
-        Route::patch('/tenants/{tenantProfile}/verify', [TenantVerificationController::class, 'verify'])->name('tenants.verify')->middleware(['fitur:tenant', 'permission:tenant,Verifikasi']);
         Route::get('/reports', [ReportController::class, 'index'])->name('reports')->middleware(['fitur:laporan', 'permission:laporan,Lihat']);
     });
 

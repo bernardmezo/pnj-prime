@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import AlertBanner from '@/Components/AlertBanner';
 import { Field, PrimaryButton, inputClass, inputStyleProps } from '@/Components/ui';
 
@@ -28,7 +28,7 @@ const TYPE_FIELDS = {
     ],
 };
 
-export default function UpdateProfileInformation({ mustVerifyEmail, status, className = '' }) {
+export default function UpdateProfileInformation({ className = '' }) {
     const user = usePage().props.auth.user;
     const isCustomer = user.role === 'customer';
     const isUnit = UNIT_ROLES.includes(user.role);
@@ -150,21 +150,6 @@ export default function UpdateProfileInformation({ mustVerifyEmail, status, clas
                             {text('postal_code', 'Kode pos', { inputMode: 'numeric', maxLength: 5, autoComplete: 'postal-code', placeholder: '16424' })}
                         </div>
                     </>
-                )}
-
-                {mustVerifyEmail && user.email_verified_at === null && (
-                    <AlertBanner
-                        type="warning"
-                        message={
-                            <>
-                                Email Anda belum diverifikasi.{' '}
-                                <Link href={route('verification.send')} method="post" as="button" className="font-semibold underline underline-offset-2">
-                                    Kirim ulang email verifikasi
-                                </Link>
-                                {status === 'verification-link-sent' && ' Tautan verifikasi baru telah dikirim.'}
-                            </>
-                        }
-                    />
                 )}
 
                 <div className="pt-1">

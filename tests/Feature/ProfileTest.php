@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Permission;
 use App\Models\User;
+use Database\Seeders\UsecaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -15,7 +17,7 @@ class ProfileTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        $this->seed(\Database\Seeders\UsecaseSeeder::class);
+        $this->seed(UsecaseSeeder::class);
         User::flushPermissionCache();
     }
 
@@ -56,7 +58,6 @@ class ProfileTest extends TestCase
         $this->assertSame('Nama Baru', $user->name);
         $this->assertSame('16424', $user->postal_code);
         $this->assertNull($user->institution);
-        $this->assertNull($user->email_verified_at);
     }
 
     public function test_umum_customer_still_requires_email_and_phone(): void
@@ -196,14 +197,14 @@ class ProfileTest extends TestCase
             ->assertSessionHasNoErrors();
     }
 
-    public function test_email_verification_status_is_unchanged_when_email_is_unchanged(): void
+    public function test_profile_email_can_change_without_email_verification(): void
     {
-        $user = User::factory()->customer()->create();
+        $user = User::factory()->customer()->unverified()->create();
 
-        $this->actingAs($user)->patch('/profile', $this->payload(['email' => $user->email]))
+        $this->actingAs($user)->patch('/profile', $this->payload(['email' => 'baru@example.com']))
             ->assertSessionHasNoErrors();
 
-        $this->assertNotNull($user->refresh()->email_verified_at);
+        $this->assertSame('baru@example.com', $user->refresh()->email);
     }
 
     public function test_role_and_status_cannot_be_changed_from_profile_form(): void
@@ -269,7 +270,7 @@ class ProfileTest extends TestCase
 
     public function test_user_without_ubah_permission_is_rejected(): void
     {
-        \App\Models\Permission::where('role', 'customer')->where('fitur_key', 'profil')->where('aksi', 'Ubah')->update(['allowed' => false]);
+        Permission::where('role', 'customer')->where('fitur_key', 'profil')->where('aksi', 'Ubah')->update(['allowed' => false]);
         User::flushPermissionCache();
         $user = User::factory()->customer()->create();
 
@@ -287,7 +288,7 @@ class ProfileTest extends TestCase
 
     public function test_direktur_profile_permission_is_view_and_edit_only(): void
     {
-        $rows = \App\Models\Permission::where('role', 'direktur')->where('fitur_key', 'profil')->pluck('allowed', 'aksi');
+        $rows = Permission::where('role', 'direktur')->where('fitur_key', 'profil')->pluck('allowed', 'aksi');
         $this->assertTrue((bool) $rows['Lihat']);
         $this->assertTrue((bool) $rows['Ubah']);
         $this->assertFalse((bool) $rows['Hapus']);

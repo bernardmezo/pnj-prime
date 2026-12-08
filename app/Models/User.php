@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -67,7 +66,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  *
  * @mixin \Eloquent
  */
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
@@ -219,6 +218,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isFromSso(): bool
     {
         return $this->account_origin === 'sso_pnj';
+    }
+
+    public function isExternalCustomer(): bool
+    {
+        return $this->isCustomer() && ! $this->isFromSso();
     }
 
     public function pengelolaApplications(): HasMany

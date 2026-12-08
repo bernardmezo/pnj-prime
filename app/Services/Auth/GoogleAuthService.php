@@ -149,6 +149,7 @@ class GoogleAuthService
             'password' => Str::random(40), // random strong password, user never uses it for Google login
             'role' => 'customer',
             'is_active' => true,
+            'account_status' => 'active',
             'account_origin' => 'google',
             'user_type' => 'Masyarakat umum',
             'google_id' => $googleId,

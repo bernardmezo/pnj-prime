@@ -1,39 +1,64 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { Head, useForm } from '@inertiajs/react';
+import { Building2, FileCheck2, ShieldCheck, Upload } from 'lucide-react';
 import PublicLayout from '@/Layouts/PublicLayout';
-import { PageHeader, Card, PrimaryButton, Field, inputClass, inputStyleProps } from '@/Components/ui';
+import {
+    Card,
+    Field,
+    PageHeader,
+    PrimaryButton,
+    SecondaryButton,
+    StatusBadge,
+    inputClass,
+    inputStyleProps,
+} from '@/Components/ui';
+
+const ACCOUNT_TYPES = {
+    'Masyarakat umum': {
+        label: 'Masyarakat umum',
+        nameLabel: 'Nama lengkap sesuai identitas',
+        description: 'Profil pribadi untuk masyarakat yang menggunakan layanan PNJ PRIME.',
+    },
+    'Industri/Perusahaan': {
+        label: 'Industri/Perusahaan',
+        nameLabel: 'Nama usaha atau perusahaan',
+        description: 'Profil perusahaan untuk kebutuhan pengajuan layanan.',
+    },
+    'Mitra kerja sama': {
+        label: 'Mitra kerja sama',
+        nameLabel: 'Nama mitra atau instansi',
+        description: 'Profil mitra untuk menghubungkan pengajuan dengan kerja sama yang berjalan.',
+    },
+    'Perguruan tinggi/lembaga lain': {
+        label: 'Perguruan tinggi/lembaga lain',
+        nameLabel: 'Nama perguruan tinggi atau lembaga',
+        description: 'Profil lembaga untuk kebutuhan pengajuan layanan lintas institusi.',
+    },
+};
 
 export default function TenantProfilePage({ auth, tenant, pdp_consented, pdp_consent_at, flash }) {
-    const isEditing = !tenant || tenant.verification_status === 'invalid';
-    const initialData = tenant ? {
-        company_name: tenant.company_name || '',
-        nik: '',
-        npwp: '',
-    } : {
-        company_name: '',
-        nik: '',
-        npwp: '',
+    const user = auth?.user;
+    const isSso = user?.account_origin === 'sso_pnj';
+    const accountType = ACCOUNT_TYPES[user?.user_type] ?? {
+        label: user?.user_type === 'civitas' ? 'Civitas PNJ' : 'Customer eksternal',
+        nameLabel: 'Nama lengkap atau nama instansi',
+        description: 'Profil customer untuk kebutuhan pengajuan dan verifikasi layanan.',
     };
-
-    const { data, setData, post, processing, errors, reset } = useForm(initialData);
+    const { data, setData, post, processing, errors, reset } = useForm({
+        company_name: tenant?.company_name ?? user?.institution ?? '',
+        nik: '',
+        npwp: '',
+        ktp: null,
+    });
     const fileInputRef = useRef(null);
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-
-        const formData = new FormData();
-        formData.append('company_name', data.company_name);
-        formData.append('nik', data.nik);
-        formData.append('npwp', data.npwp);
-
-        if (fileInputRef.current?.files?.[0]) {
-            formData.append('ktp', fileInputRef.current.files[0]);
-        }
-
+    const handleSubmit = (event) => {
+        event.preventDefault();
         post(route('customer.tenant.store'), {
-            body: formData,
+            forceFormData: true,
+            preserveScroll: true,
             onSuccess: () => {
-                reset();
+                reset('nik', 'npwp', 'ktp');
                 if (fileInputRef.current) {
                     fileInputRef.current.value = '';
                 }
@@ -41,14 +66,15 @@ export default function TenantProfilePage({ auth, tenant, pdp_consented, pdp_con
         });
     };
 
-    const text = (id, label, extra = {}) => (
+    const textField = (id, label, extra = {}) => (
         <Field label={label} htmlFor={id} error={errors[id]}>
             <input
                 id={id}
                 className={inputClass}
                 value={data[id] ?? ''}
-                onChange={(e) => setData(id, e.target.value)}
+                onChange={(event) => setData(id, event.target.value)}
                 aria-invalid={errors[id] ? 'true' : undefined}
+                disabled={processing}
                 {...inputStyleProps()}
                 {...extra}
             />
@@ -57,113 +83,216 @@ export default function TenantProfilePage({ auth, tenant, pdp_consented, pdp_con
 
     return (
         <PublicLayout auth={auth}>
-            <Head title="Profil Usaha & Tenant" />
-            <div className="mx-auto w-full max-w-[1240px] px-4 py-10 sm:px-6">
+            <Head title="Profil eksternal" />
+            <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
                 <PageHeader
-                    eyebrow="Customer"
-                    title="Profil Usaha & Tenant"
-                    desc="Informasi profil usaha dan status validasi tenant Anda."
+                    title="Profil customer eksternal"
+                    desc="Akun customer eksternal langsung aktif. Lengkapi profil untuk mulai menggunakan layanan tanpa menunggu persetujuan Admin RTPU."
                 />
 
-                <Card className="space-y-6 p-6 sm:p-8">
-                    <div className="flex items-center justify-between gap-4">
-                        <span className="text-sm text-[var(--color-muted)]">Status Validasi</span>
-                        <span className="text-sm font-semibold text-[var(--color-ink)]">
-                            {tenant?.verification_status || 'Belum Mengisi'}
-                        </span>
+                {isSso ? (
+                    <Card className="p-6 sm:p-8">
+                        <div className="flex items-start gap-4">
+                            <span
+                                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
+                                style={{ background: 'var(--color-accent-tint)', color: 'var(--color-accent)' }}
+                            >
+                                <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+                            </span>
+                            <div>
+                                <h2 className="font-display text-lg font-bold" style={{ color: 'var(--color-ink)' }}>
+                                    Akun Civitas PNJ
+                                </h2>
+                                <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--color-muted)' }}>
+                                    Akun yang masuk melalui SSO PNJ tidak perlu mengisi profil tenant eksternal.
+                                </p>
+                                <SecondaryButton href={route('dashboard')} className="mt-5">
+                                    Kembali ke dashboard
+                                </SecondaryButton>
+                            </div>
+                        </div>
+                    </Card>
+                ) : (
+                    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(260px,0.75fr)]">
+                        <section className="space-y-6" aria-label="Profil customer eksternal">
+                            <Card className="p-5 sm:p-6">
+                                <div className="flex flex-wrap items-start justify-between gap-4">
+                                    <div>
+                                        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--color-muted)' }}>
+                                            Status akun
+                                        </p>
+                                        <h2 className="mt-1 font-display text-lg font-bold" style={{ color: 'var(--color-ink)' }}>
+                                            Tidak perlu verifikasi Admin RTPU
+                                        </h2>
+                                        <p className="mt-1 text-sm" style={{ color: 'var(--color-muted)' }}>
+                                            Akun langsung aktif setelah mendaftar. Profil dapat diperbarui kapan saja.
+                                        </p>
+                                    </div>
+                                    <StatusBadge label="Langsung aktif" tone="teal" />
+                                </div>
+                            </Card>
+
+                            {flash?.success && (
+                                <div
+                                    role="status"
+                                    className="rounded-2xl border p-4 text-sm"
+                                    style={{ borderColor: 'var(--color-success)', background: 'var(--color-success-tint)', color: 'var(--color-success)' }}
+                                >
+                                    {flash.success}
+                                </div>
+                            )}
+                            {flash?.error && (
+                                <div
+                                    role="alert"
+                                    className="rounded-2xl border p-4 text-sm"
+                                    style={{ borderColor: 'var(--color-danger)', background: 'var(--color-danger-tint)', color: 'var(--color-danger)' }}
+                                >
+                                    {flash.error}
+                                </div>
+                            )}
+
+                            <Card className="p-5 sm:p-7">
+                                <div className="mb-6 flex items-center gap-3">
+                                    <span
+                                        className="flex h-10 w-10 items-center justify-center rounded-xl"
+                                        style={{ background: 'var(--color-accent-tint)', color: 'var(--color-accent)' }}
+                                    >
+                                        <Building2 className="h-5 w-5" aria-hidden="true" />
+                                    </span>
+                                    <div>
+                                        <h2 className="font-display text-lg font-bold" style={{ color: 'var(--color-ink)' }}>
+                                            Data profil
+                                        </h2>
+                                        <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+                                            Jenis customer: {accountType.label}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <form onSubmit={handleSubmit} className="space-y-6">
+                                    <div className="grid gap-5 sm:grid-cols-2">
+                                        <div className="sm:col-span-2">
+                                            {textField(
+                                                'company_name',
+                                                <>
+                                                    {accountType.nameLabel}
+                                                    <span className="ml-1" style={{ color: 'var(--color-danger)' }} aria-hidden="true">*</span>
+                                                </>,
+                                                {
+                                                    required: true,
+                                                    autoComplete: 'organization',
+                                                    placeholder: 'Masukkan nama sesuai data resmi',
+                                                },
+                                            )}
+                                        </div>
+                                        {textField('nik', 'NIK (opsional)', {
+                                            inputMode: 'numeric',
+                                            maxLength: 16,
+                                            placeholder: 'Nomor Induk Kependudukan',
+                                        })}
+                                        {textField('npwp', 'NPWP (opsional)', {
+                                            maxLength: 30,
+                                            placeholder: 'Nomor Pokok Wajib Pajak',
+                                        })}
+                                    </div>
+
+                                    <Field label="Dokumen identitas (opsional)" htmlFor="ktp" error={errors.ktp}>
+                                        <div
+                                            className="rounded-2xl border border-dashed p-4 sm:p-5"
+                                            style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
+                                        >
+                                            <div className="flex flex-wrap items-center gap-3">
+                                                <span
+                                                    className="flex h-10 w-10 items-center justify-center rounded-xl"
+                                                    style={{ background: 'var(--color-bg)', color: 'var(--color-accent)' }}
+                                                >
+                                                    <Upload className="h-5 w-5" aria-hidden="true" />
+                                                </span>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-sm font-semibold" style={{ color: 'var(--color-ink)' }}>
+                                                        Unggah KTP
+                                                    </p>
+                                                    <p id="ktp-help" className="mt-0.5 text-xs" style={{ color: 'var(--color-muted)' }}>
+                                                        PDF, JPG, atau PNG. Maksimal 5 MB.
+                                                    </p>
+                                                </div>
+                                                <input
+                                                    ref={fileInputRef}
+                                                    id="ktp"
+                                                    type="file"
+                                                    accept="application/pdf,image/jpeg,image/png"
+                                                    disabled={processing}
+                                                    aria-describedby="ktp-help"
+                                                    className="block w-full text-sm text-[var(--color-muted)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--color-accent-tint)] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[var(--color-accent)] hover:file:bg-[var(--color-accent)] hover:file:text-white sm:w-auto"
+                                                    onChange={(event) => setData('ktp', event.target.files?.[0] ?? null)}
+                                                />
+                                            </div>
+                                            {tenant?.has_ktp && (
+                                                <p className="mt-3 flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--color-success)' }}>
+                                                    <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                                                    Dokumen sebelumnya sudah tersimpan.
+                                                </p>
+                                            )}
+                                        </div>
+                                    </Field>
+
+                                    <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end" style={{ borderColor: 'var(--color-border)' }}>
+                                        <SecondaryButton href={route('dashboard')}>
+                                            Nanti saja
+                                        </SecondaryButton>
+                                        <PrimaryButton type="submit" disabled={processing}>
+                                            {processing ? 'Menyimpan...' : tenant ? 'Perbarui profil' : 'Simpan profil'}
+                                        </PrimaryButton>
+                                    </div>
+                                </form>
+                            </Card>
+                        </section>
+
+                        <aside className="space-y-6">
+                            <Card className="p-5 sm:p-6">
+                                <div className="flex items-center gap-3">
+                                    <span
+                                        className="flex h-10 w-10 items-center justify-center rounded-xl"
+                                        style={{ background: 'var(--color-accent-tint)', color: 'var(--color-accent)' }}
+                                    >
+                                        <Building2 className="h-5 w-5" aria-hidden="true" />
+                                    </span>
+                                    <h2 className="font-display text-base font-bold" style={{ color: 'var(--color-ink)' }}>
+                                        {accountType.label}
+                                    </h2>
+                                </div>
+                                <p className="mt-4 text-sm leading-relaxed" style={{ color: 'var(--color-muted)' }}>
+                                    {accountType.description}
+                                </p>
+                            </Card>
+
+                            <Card className="p-5 sm:p-6">
+                                <div className="flex items-center gap-3">
+                                    <span
+                                        className="flex h-10 w-10 items-center justify-center rounded-xl"
+                                        style={{ background: 'var(--color-success-tint)', color: 'var(--color-success)' }}
+                                    >
+                                        <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                                    </span>
+                                    <h2 className="font-display text-base font-bold" style={{ color: 'var(--color-ink)' }}>
+                                        Perlindungan data
+                                    </h2>
+                                </div>
+                                <p className="mt-4 text-sm leading-relaxed" style={{ color: 'var(--color-muted)' }}>
+                                    Data identitas digunakan untuk verifikasi pengajuan dan hanya dapat diakses oleh petugas berwenang.
+                                </p>
+                                <div className="mt-4 border-t pt-4" style={{ borderColor: 'var(--color-border)' }}>
+                                    <p className="text-xs font-semibold" style={{ color: 'var(--color-ink)' }}>
+                                        {pdp_consented ? 'Persetujuan PDP tercatat' : 'Persetujuan PDP belum tercatat'}
+                                    </p>
+                                    {pdp_consented && pdp_consent_at && (
+                                        <p className="mt-1 text-xs" style={{ color: 'var(--color-muted)' }}>{pdp_consent_at}</p>
+                                    )}
+                                </div>
+                            </Card>
+                        </aside>
                     </div>
-
-                    {pdp_consented && (
-                        <div className="rounded-xl border border-teal-200 bg-teal-50 p-3.5 text-sm text-teal-800">
-                            Persetujuan PDP tercatat pada {pdp_consent_at}
-                        </div>
-                    )}
-
-                    {flash?.success && (
-                        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-                            {flash.success}
-                        </div>
-                    )}
-
-                    {flash?.info && (
-                        <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-                            {flash.info}
-                        </div>
-                    )}
-
-                    {flash?.error && (
-                        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-                            {flash.error}
-                        </div>
-                    )}
-
-                    {isEditing && (
-                        <form onSubmit={handleSubmit} className="space-y-6" encType="multipart/form-data">
-                            {text('company_name', 'Nama Usaha/Perusahaan <span className="text-red-500">*</span>', { required: true, placeholder: 'Contoh: PT Inovasi Teknologi Nusantara', disabled: processing })}
-
-                            {text('nik', 'NIK <span className="text-red-500">*</span>', { required: true, placeholder: 'Nomor Induk Kependudukan (16 digit)', maxLength: 16, disabled: processing })}
-
-                            {text('npwp', 'NPWP', { placeholder: 'Nomor Pokok Wajib Pajak', maxLength: 30, disabled: processing })}
-
-                            <div className="space-y-2">
-                                <label htmlFor="ktp" className="block text-sm font-medium" style={{ color: 'var(--color-ink)' }}>
-                                    Upload KTP (PDF/JPG/PNG, max 5MB)
-                                </label>
-                                <input
-                                    type="file"
-                                    id="ktp"
-                                    name="ktp"
-                                    ref={fileInputRef}
-                                    accept=".pdf,.jpg,.jpeg,.png"
-                                    disabled={processing}
-                                    className="block w-full text-sm text-[var(--color-muted)] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--color-accent-tint)] file:text-[var(--color-accent)] hover:file:bg-[var(--color-accent-hover)]"
-                                />
-                                {errors.ktp && <p className="mt-1.5 text-[13px]" style={{ color: 'var(--color-danger)' }}>{errors.ktp}</p>}
-                                <p className="text-xs text-[var(--color-muted)]">Format: PDF, JPG, JPEG, PNG. Maksimal 5MB.</p>
-                            </div>
-
-                            <div className="flex gap-3 pt-4">
-                                <PrimaryButton type="submit" disabled={processing} className="w-full sm:w-auto">
-                                    {processing ? 'Menyimpan...' : (tenant ? 'Perbarui Profil' : 'Simpan Profil')}
-                                </PrimaryButton>
-                            </div>
-                        </form>
-                    )}
-
-                    {!isEditing && tenant && (
-                        <div className="space-y-4 pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
-                            <h3 className="text-lg font-semibold text-[var(--color-ink)]">Detail Profil</h3>
-                            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                                <div>
-                                    <dt className="text-[var(--color-muted)]">Nama Usaha</dt>
-                                    <dd className="font-medium text-[var(--color-ink)]">{tenant.company_name}</dd>
-                                </div>
-                                <div>
-                                    <dt className="text-[var(--color-muted)]">Status Verifikasi</dt>
-                                    <dd className="font-medium text-[var(--color-ink)]">{tenant.verification_status}</dd>
-                                </div>
-                                {tenant.rejection_note && (
-                                    <div className="sm:col-span-2">
-                                        <dt className="text-[var(--color-muted)]">Catatan Penolakan</dt>
-                                        <dd className="font-medium text-red-600">{tenant.rejection_note}</dd>
-                                    </div>
-                                )}
-                                {tenant.has_ktp && (
-                                    <div>
-                                        <dt className="text-[var(--color-muted)]">KTP</dt>
-                                        <dd className="font-medium text-[var(--color-ink)]">Telah diupload</dd>
-                                    </div>
-                                )}
-                                {tenant.verified_at && (
-                                    <div>
-                                        <dt className="text-[var(--color-muted)]">Diverifikasi pada</dt>
-                                        <dd className="font-medium text-[var(--color-ink)]">{tenant.verified_at}</dd>
-                                    </div>
-                                )}
-                            </dl>
-                        </div>
-                    )}
-                </Card>
+                )}
             </div>
         </PublicLayout>
     );

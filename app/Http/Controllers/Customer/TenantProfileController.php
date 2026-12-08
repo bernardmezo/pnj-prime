@@ -21,10 +21,7 @@ class TenantProfileController extends Controller
             'tenant' => $tenant ? [
                 'id' => $tenant->id,
                 'company_name' => $tenant->company_name,
-                'verification_status' => $tenant->verification_status,
-                'rejection_note' => $tenant->rejection_note,
                 'has_ktp' => ! empty($tenant->ktp_path),
-                'verified_at' => optional($tenant->verified_at)->format('Y-m-d H:i'),
             ] : null,
             'pdp_consented' => ! empty($user->pdp_consent_at),
             'pdp_consent_at' => optional($user->pdp_consent_at)->format('Y-m-d H:i'),
@@ -57,15 +54,14 @@ class TenantProfileController extends Controller
             $tenant->ktp_path = $path;
         }
 
-        // Re-submitting resets status to pending if it was invalid
-        if ($tenant->verification_status === 'invalid') {
-            $tenant->verification_status = 'pending';
-            $tenant->rejection_note = null;
-        }
+        $tenant->verification_status = 'valid';
+        $tenant->rejection_note = null;
+        $tenant->verified_by = null;
+        $tenant->verified_at = null;
 
         $tenant->save();
 
-        return back()->with('success', 'Profil tenant berhasil disimpan dan sedang diverifikasi.');
+        return back()->with('success', 'Profil berhasil disimpan. Akun dapat langsung digunakan tanpa verifikasi Admin RTPU.');
     }
 
     public function consentPdp(Request $request)

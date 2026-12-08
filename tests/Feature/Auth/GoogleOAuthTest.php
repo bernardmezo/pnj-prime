@@ -153,6 +153,8 @@ class GoogleOAuthTest extends TestCase
         $this->assertNotNull($user->google_connected_at);
         $this->assertNotNull($user->email_verified_at);
         $this->assertTrue($user->is_active);
+        $this->assertSame('active', $user->account_status);
+        $this->assertTrue($user->isExternalCustomer());
         // Password should be a random hash (user never uses it)
         $this->assertNotNull($user->password);
     }

@@ -22,8 +22,7 @@ class UsecaseSeeder extends Seeder
         'fitur' => ['Administrasi', 8],
         'master-pajak' => ['Administrasi', 9],
         'laporan' => ['Administrasi', 10],
-        'tenant' => ['Layanan', 11],
-        'profil' => ['Administrasi', 12],
+        'profil' => ['Administrasi', 11],
     ];
 
     /**
@@ -45,7 +44,7 @@ class UsecaseSeeder extends Seeder
                 'pengajuan' => ['Lihat' => true, 'Tambah' => true, 'Ubah' => true, 'Hapus' => false, 'Verifikasi' => false],
                 'pembayaran' => ['Lihat' => true, 'Tambah' => true, 'Ubah' => false, 'Hapus' => false, 'Verifikasi' => false],
             ],
-            'admin_rtpu' => ['katalog' => $full, 'pengajuan' => $full, 'verifikasi' => $full, 'pembayaran' => $full, 'produk-unggulan' => $read, 'master-pajak' => $full, 'laporan' => $full, 'tenant' => $full],
+            'admin_rtpu' => ['katalog' => $full, 'pengajuan' => $full, 'verifikasi' => $full, 'pembayaran' => $full, 'produk-unggulan' => $read, 'master-pajak' => $full, 'laporan' => $full],
             'admin_p3m' => ['produk-unggulan' => ['Lihat' => true, 'Tambah' => true, 'Ubah' => true, 'Hapus' => false, 'Verifikasi' => false]],
             'admin_pengelola' => [
                 'katalog' => ['Lihat' => true, 'Tambah' => true, 'Ubah' => true, 'Hapus' => false, 'Verifikasi' => false],
@@ -104,7 +103,6 @@ class UsecaseSeeder extends Seeder
             ['fitur', 'Kelola Fitur', 'Mengaktifkan dan menonaktifkan modul.'],
             ['master-pajak', 'Master Pajak', 'Kelola tarif pajak dan ambang PPN.'],
             ['laporan', 'Laporan & Audit', 'Laporan transaksi, statistik, dan log audit.'],
-            ['tenant', 'Verifikasi Tenant', 'Validasi profil usaha dan dokumen tenant.'],
             ['profil', 'Profil Saya', 'Melihat dan mengubah informasi akun sendiri.'],
         ];
         foreach ($fitur as [$key, $nama, $deskripsi]) {

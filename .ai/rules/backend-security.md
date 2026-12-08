@@ -16,8 +16,7 @@ paths:
 Tiga lapis, semua di server (bukan hanya di UI):
 
 1. `auth` — login required
-2. `verified` — email terverifikasi
-3. `role:` / `fitur:` / `permission:` — `EnsureRole`, `EnsureFitur`, `EnsurePermission`
+2. `role:` / `fitur:` / `permission:` — `EnsureRole`, `EnsureFitur`, `EnsurePermission`
 
 Otorisasi tingkat objek (apakah user ini pemilik) → **Policy** atau cek eksplisit di controller/service. `FileController::show()` adalah contoh pola yang benar: `abort_unless(...)`.
 
@@ -67,6 +66,6 @@ Lampiran yang harus ikut saat memakai disk `local`:
 - SSO **hanya boleh** membuat role `customer`. Email staff tidak boleh dibuat atau di-elevate lewat SSO (test sudah mengunci ini).
 - `SSO_ENABLED` + 4 variabel `SSO_PNJ_*` belum ada di `.env` maupun `.env.example` (T-23).
 
-## Email terverifikasi (T-28)
+## Verifikasi email
 
-`App\Models\User` **tidak** mengimplementasikan `MustVerifyEmail`, sehingga middleware `verified` di `routes/web.php` praktis no-op. Kalau verifikasi email jadi syarat, `User` harus implements `Illuminate\Contracts\Auth\MustVerifyEmail`.
+Verifikasi email **tidak diwajibkan**. Web routes hanya memakai middleware `auth`; jangan menambahkan `MustVerifyEmail`, route verifikasi, atau middleware `verified` tanpa perubahan kebutuhan produk. Nilai `email_verified_at` boleh tetap diisi sebagai metadata dari SSO/OAuth, tetapi tidak menjadi syarat akses.

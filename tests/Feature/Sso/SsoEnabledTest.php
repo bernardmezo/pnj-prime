@@ -98,6 +98,25 @@ class SsoEnabledTest extends TestCase
         $this->assertSame(1, User::where('email', 'siti.rahma@pnj.ac.id')->count());
     }
 
+    public function test_sso_login_classifies_an_existing_customer_as_pnj_civitas(): void
+    {
+        $customer = User::factory()->customer()->unverified()->create([
+            'email' => 'siti.rahma@pnj.ac.id',
+            'user_type' => 'Masyarakat umum',
+            'account_origin' => 'local_simulation',
+        ]);
+        $this->bindProvider(['name' => 'Siti Rahma', 'email' => $customer->email]);
+
+        $state = $this->startHandshake();
+        $this->get('/sso/callback?state='.urlencode($state).'&code=abc')
+            ->assertRedirect(route('dashboard'));
+
+        $customer->refresh();
+        $this->assertSame('sso_pnj', $customer->account_origin);
+        $this->assertSame('civitas', $customer->user_type);
+        $this->assertNotNull($customer->email_verified_at);
+    }
+
     public function test_staff_email_can_never_be_created_or_elevated_via_sso(): void
     {
         $staff = User::factory()->adminP3m()->create(['email' => 'staff.pnj@test.id']);

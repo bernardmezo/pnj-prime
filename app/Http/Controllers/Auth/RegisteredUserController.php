@@ -13,7 +13,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -63,14 +62,14 @@ class RegisteredUserController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'password' => ['required', 'confirmed', new StrongPassword()],
-            'phone' => ['nullable', new IndonesianPhone()],
+            'password' => ['required', 'confirmed', new StrongPassword],
+            'phone' => ['nullable', new IndonesianPhone],
             'institution' => 'nullable|string|max:255',
             'user_type' => 'nullable|string|max:64',
-            'nik_npwp' => ['nullable', 'string', 'max:32', new NumericOnly()],
+            'nik_npwp' => ['nullable', 'string', 'max:32', new NumericOnly],
             'terms' => 'required|accepted',
             // Field khusus Industri/Perusahaan
-            'npwp_perusahaan' => ['nullable', 'string', 'max:32', new NumericOnly()],
+            'npwp_perusahaan' => ['nullable', 'string', 'max:32', new NumericOnly],
             'penanggung_jawab' => 'nullable|string|max:255',
             'bidang_usaha' => 'nullable|string|max:255',
             // Field khusus Mitra kerja sama
@@ -82,13 +81,25 @@ class RegisteredUserController extends Controller
         // Siapkan meta berdasarkan user_type
         $meta = [];
         if (($validated['user_type'] ?? null) === 'Industri/Perusahaan') {
-            if (!empty($validated['npwp_perusahaan'])) $meta['npwp_perusahaan'] = $validated['npwp_perusahaan'];
-            if (!empty($validated['penanggung_jawab'])) $meta['penanggung_jawab'] = $validated['penanggung_jawab'];
-            if (!empty($validated['bidang_usaha'])) $meta['bidang_usaha'] = $validated['bidang_usaha'];
+            if (! empty($validated['npwp_perusahaan'])) {
+                $meta['npwp_perusahaan'] = $validated['npwp_perusahaan'];
+            }
+            if (! empty($validated['penanggung_jawab'])) {
+                $meta['penanggung_jawab'] = $validated['penanggung_jawab'];
+            }
+            if (! empty($validated['bidang_usaha'])) {
+                $meta['bidang_usaha'] = $validated['bidang_usaha'];
+            }
         } elseif (($validated['user_type'] ?? null) === 'Mitra kerja sama') {
-            if (!empty($validated['nomor_mou_pks'])) $meta['nomor_mou_pks'] = $validated['nomor_mou_pks'];
-            if (!empty($validated['contact_person'])) $meta['contact_person'] = $validated['contact_person'];
-            if (!empty($validated['periode_kerja_sama'])) $meta['periode_kerja_sama'] = $validated['periode_kerja_sama'];
+            if (! empty($validated['nomor_mou_pks'])) {
+                $meta['nomor_mou_pks'] = $validated['nomor_mou_pks'];
+            }
+            if (! empty($validated['contact_person'])) {
+                $meta['contact_person'] = $validated['contact_person'];
+            }
+            if (! empty($validated['periode_kerja_sama'])) {
+                $meta['periode_kerja_sama'] = $validated['periode_kerja_sama'];
+            }
         }
 
         $user = User::create([
@@ -96,6 +107,8 @@ class RegisteredUserController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => 'customer',
+            'is_active' => true,
+            'account_status' => 'active',
             'account_origin' => 'local_simulation',
             'phone' => $request->phone,
             'institution' => $request->institution,
@@ -110,7 +123,7 @@ class RegisteredUserController extends Controller
 
         // Check if there's a preserved intended URL (e.g., from pengajuan/create before register)
         $intendedUrl = session()->pull('_intended_url');
-        
+
         if ($intendedUrl && $this->isValidInternalUrl($intendedUrl)) {
             return redirect($intendedUrl);
         }
@@ -123,7 +136,7 @@ class RegisteredUserController extends Controller
      */
     private function isValidInternalUrl(?string $url): bool
     {
-        if (!$url) {
+        if (! $url) {
             return false;
         }
 
@@ -149,12 +162,12 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'password' => ['required', 'confirmed', new StrongPassword()],
+            'password' => ['required', 'confirmed', new StrongPassword],
             'role' => ['required', 'string', 'in:'.implode(',', self::INTERNAL_ROLES)],
-            'nip' => ['required', 'string', 'max:30', new NumericOnly()],
+            'nip' => ['required', 'string', 'max:30', new NumericOnly],
             'jurusan' => 'required|string|max:100',
             'prodi' => 'required|string|max:100',
-            'phone' => ['required', new IndonesianPhone()],
+            'phone' => ['required', new IndonesianPhone],
             'terms' => 'required|accepted',
         ]);
 

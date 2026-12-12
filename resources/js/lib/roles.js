@@ -65,7 +65,8 @@ export const MENUS = {
     admin_p3m: [
         { key: 'dashboard', label: 'Dashboard', page: 'p3m.dashboard', icon: 'home', fitur: 'produk-unggulan', section: 1 },
         { key: 'catalog', label: 'Katalog', page: 'catalog', icon: 'store', fitur: 'katalog', section: 1 },
-        { key: 'pantau', label: 'Pemantauan', page: 'p3m.produk.index', icon: 'eye', fitur: 'produk-unggulan', section: 2 },
+        { key: 'produk', label: 'Kelola Produk', page: 'pengelola.produk.index', icon: 'sliders', fitur: 'katalog', section: 2 },
+        { key: 'pantau', label: 'Arsip Produk Unggulan', page: 'p3m.produk.index', icon: 'eye', fitur: 'produk-unggulan', section: 2 },
         { key: 'riwayat', label: 'Riwayat', page: 'p3m.riwayat', icon: 'history', fitur: 'produk-unggulan', section: 2 },
     ],
     admin_jurusan: [

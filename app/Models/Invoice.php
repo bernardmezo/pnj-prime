@@ -37,6 +37,15 @@ class Invoice extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::updating(function (Invoice $invoice): void {
+            if ($invoice->isDirty('due_at')) {
+                $invoice->reminded_at = null;
+            }
+        });
+    }
+
     protected $table = 'invoices';
 
     protected $fillable = [
@@ -61,6 +70,7 @@ class Invoice extends Model
     protected function casts(): array
     {
         return [
+            'manual_deadline_cohort' => 'boolean',
             'bank_snapshot' => 'array',
             'request_snapshot' => 'array',
             'shipping_amount' => 'integer',

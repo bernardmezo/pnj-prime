@@ -70,7 +70,7 @@ class RoomBooking extends Model
     {
         $this->update([
             'status' => 'RELEASED',
-            'released_at' => now(),
+            'released_at' => now()->utc(),
         ]);
     }
 }

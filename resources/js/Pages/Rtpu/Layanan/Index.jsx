@@ -68,12 +68,12 @@ export default function LayananIndex({ auth, layanan = [] }) {
                                         )}
                                     </Td>
                                     <Td>Rp {Number(l.price ?? 0).toLocaleString('id-ID')}</Td>
-                                    <Td><StatusBadge status={l.status} label={l.status} /></Td>
+                                    <Td><StatusBadge status={l.status} label={l.status} />{l.curation_status === 'rejected' && <p className="mt-1 text-xs text-red-600">Ditolak: {l.rejection_reason}</p>}{l.curation_status === 'pending' && <p className="mt-1 text-xs text-muted">Menunggu persetujuan</p>}</Td>
                                     <Td>
                                         <span className="flex gap-3">
-                                            <a href={navHref('rtpu.layanan.edit', { product: l.id, tipe: tab }, role)} className="text-sm font-medium" style={{ color: 'var(--color-accent-hover)' }}>
+                                            {l.can_edit && <a href={navHref('rtpu.layanan.edit', { product: l.id, tipe: tab }, role)} className="text-sm font-medium" style={{ color: 'var(--color-accent-hover)' }}>
                                                 Ubah
-                                            </a>
+                                            </a>}
                                             <button type="button" onClick={() => setDel(l)} className="text-sm font-medium" style={{ color: 'var(--color-danger)' }}>
                                                 Hapus
                                             </button>

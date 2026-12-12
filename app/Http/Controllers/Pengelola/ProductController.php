@@ -200,6 +200,7 @@ class ProductController extends Controller
         $product = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request, $slug, $thumbnailPath, $imagePaths, $videoPath) {
         $product = Product::create([
             'owner_id' => Auth::id(),
+            'creator_role_snapshot' => $request->user()->role,
             'category_id' => $data['category_id'],
             'target_audience' => $data['target_audience'] ?? 'publik',
             'name' => $data['name'],
@@ -239,7 +240,7 @@ class ProductController extends Controller
 
         if (! in_array($product->curation_status, ['draft', 'rejected', 'approved'], true)) {
             return redirect()->route('pengelola.produk.index')
-                ->with('error', 'Produk hanya dapat diubah saat berstatus draft, ditolak, atau disetujui.');
+                ->with('error', 'Produk hanya dapat diubah saat berstatus draft atau ditolak.');
         }
 
         return Inertia::render('Pengelola/Produk/Form', [
@@ -353,6 +354,15 @@ class ProductController extends Controller
         }
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($product, $data, $request, $thumbnailPath, $imagePaths, $videoPath) {
+        $product = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+        $this->authorizeOwner($product);
+        abort_unless(in_array($product->curation_status, ['draft', 'rejected', 'approved'], true), 422, 'Produk tidak dapat diubah dalam status ini.');
+        if ($product->curation_status === 'approved') {
+            $product->is_active = false;
+            $product->approved_at = null;
+            $product->approved_by = null;
+            $product->transitionTo('pending', $request->user());
+        }
         $product->update([
             'category_id' => $data['category_id'],
             'target_audience' => $data['target_audience'] ?? $product->target_audience ?? 'publik',
@@ -390,10 +400,13 @@ class ProductController extends Controller
             abort(422, 'Hanya produk draft atau ditolak yang dapat diajukan untuk kurasi.');
         }
 
-        $product->update([
-            'curation_status' => 'pending',
-            'rejection_reason' => null,
-        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($product) {
+            $locked = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+            $this->authorizeOwner($locked);
+            abort_unless(in_array($locked->curation_status, ['draft', 'rejected'], true), 422);
+            $locked->rejection_reason = null;
+            $locked->transitionTo('pending', auth()->user());
+        });
 
         return back()->with('success', "Produk {$product->name} berhasil diajukan untuk verifikasi RTPU.");
     }

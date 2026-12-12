@@ -108,6 +108,28 @@ class ShippingService
         return ['jne'];
     }
 
+    public function customerSelection(?string $catatan): ?array
+    {
+        if (! $catatan) {
+            return null;
+        }
+        $result = [];
+        if (preg_match('/Kota:\s*(\d+)/i', $catatan, $match)) {
+            $result['city_id'] = $match[1];
+        }
+        if (preg_match('/Kurir:\s*([A-Za-z]+)/i', $catatan, $match)) {
+            $result['courier'] = strtolower(trim($match[1]));
+        }
+        if (preg_match('/Layanan:\s*([A-Za-z0-9<>\- ]+?)\s*\|/i', $catatan, $match)) {
+            $result['service'] = trim($match[1]);
+        }
+        if (preg_match('/Alamat:\s*(.+?)\s*\|\s*Kota:/i', $catatan, $match)) {
+            $result['address'] = trim($match[1]);
+        }
+
+        return $result ?: null;
+    }
+
     public function preorderRates(\App\Models\Pengajuan $request, string $courier): array
     {
         if (! preg_match('/(?:^|\|)\s*Kota:\s*(\d+)\b/', $request->catatan ?? '', $match)) {

@@ -18,6 +18,7 @@ class RentalInvoiceFrozenPriceTest extends TestCase
     public function test_customer_invoice_and_print_show_saved_rental_duration(): void
     {
         $buyer = User::factory()->customer()->create();
+        $buyer->tenantProfile()->create(['company_name' => 'Perusahaan Uji']);
         $owner = User::factory()->create(['role' => 'admin_pengelola']);
         $category = ProductCategory::create(['name' => 'Sewa', 'slug' => 'sewa-fasilitas', 'is_active' => true]);
         $product = Product::create(['owner_id' => $owner->id, 'category_id' => $category->id, 'name' => 'Aula', 'slug' => 'aula', 'base_price' => 100, 'final_price' => 100, 'is_active' => true, 'curation_status' => 'approved']);

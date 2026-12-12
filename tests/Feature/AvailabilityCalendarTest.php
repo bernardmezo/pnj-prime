@@ -36,6 +36,7 @@ class AvailabilityCalendarTest extends TestCase
         User::flushPermissionCache();
 
         $this->customer = User::factory()->customer()->create();
+        $this->customer->tenantProfile()->create(['company_name' => 'Perusahaan Uji']);
         $this->rtpu = User::factory()->create(['role' => 'admin_rtpu']);
         $this->owner = User::factory()->create(['role' => 'admin_pengelola']);
 
@@ -259,12 +260,21 @@ class AvailabilityCalendarTest extends TestCase
         ]);
         $p->forceFill(['reschedule_required' => true])->save();
         $other = User::factory()->customer()->create();
+        $other->tenantProfile()->create(['company_name' => 'Perusahaan Lain']);
         $this->actingAs($other)->patch(route('customer.pengajuan.reschedule', $p), [
             'start' => '2030-01-08 09:00', 'end' => '2030-01-08 15:00',
         ])->assertForbidden();
         $this->actingAs($this->owner)->post(route('calendar.closed.store'), [
             'date' => '2030-01-08', 'title' => 'Libur',
         ])->assertForbidden();
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $this->owner->id,
+            'action' => 'access_denied',
+            'entity_type' => 'Route',
+            'entity_id' => null,
+        ]);
+        $audit = \App\Models\AuditLog::where('user_id', $this->owner->id)->where('action', 'access_denied')->firstOrFail();
+        $this->assertSame('calendar.closed.store', $audit->new_values['route']);
         $this->assertTrue($p->fresh()->reschedule_required);
         $this->assertDatabaseCount('academic_calendar_dates', 0);
     }

@@ -25,11 +25,14 @@ class ManualPreorderPayment
                 $request = Pengajuan::whereKey($request->id)->lockForUpdate()->firstOrFail();
                 abort_unless($request->buyer_id === $buyer->id, 403);
                 abort_unless($request->status === 'Menunggu Pembayaran' && ($request->isPreorder() || in_array($request->tipe, ['ruangan', 'alat', 'jasa'], true)), 422);
+                if ($request->order?->paymentProofs()->where('verification_status', 'rejected')->exists()) {
+                    throw ValidationException::withMessages(['payment' => 'Bukti sebelumnya ditolak. Silakan buat pesanan baru.']);
+                }
                 if ($request->payments()->whereIn('status', ['pending', 'paid'])->exists()) {
                     throw ValidationException::withMessages(['payment' => 'Pembayaran Midtrans sebelumnya belum diselesaikan. Hubungi RTPU sebelum transfer manual.']);
                 }
                 $invoice = $request->invoices()->where('status', 'issued')->lockForUpdate()->first();
-                if (! $invoice || ! $invoice->bank_snapshot || (int) $invoice->bank_snapshot['id'] !== $bankId || $invoice->due_at->isPast()
+                if (! $invoice || ! $invoice->bank_snapshot || (int) $invoice->bank_snapshot['id'] !== $bankId || ! $invoice->due_at || $invoice->due_at->lessThanOrEqualTo(now())
                     || $request->order?->id !== $invoice->order_id || (int) $request->order->total !== $invoice->total) {
                     throw ValidationException::withMessages(['metode_id' => 'Bukti harus sesuai rekening BLU dan invoice aktif yang belum jatuh tempo. Hubungi RTPU.']);
                 }
@@ -70,9 +73,15 @@ class ManualPreorderPayment
             }
             $proof->update(['verification_status' => $rejection === null ? 'verified' : 'rejected',
                 'verified_by' => $actor->id, 'verified_at' => now(), 'rejection_reason' => $rejection]);
-            $request->setStatus($rejection === null ? 'Lunas' : 'Menunggu Pembayaran', $rejection ?? 'Transfer BLU diverifikasi RTPU.', $actor->name);
+            if ($rejection !== null) {
+                app(PengajuanWorkflow::class)->transition($request, 'Dibatalkan', $rejection, $actor->name);
+                $request->invoices()->whereIn('status', ['draft', 'issued'])->update(['status' => 'cancelled']);
+
+                return;
+            }
+            $request->setStatus('Lunas', 'Transfer BLU diverifikasi RTPU.', $actor->name);
             $request->save();
-            $request->order->update(['status' => $rejection === null ? 'lunas' : 'menunggu_pembayaran', 'confirmed_at' => $rejection === null ? now() : null]);
+            $request->order->update(['status' => 'lunas', 'confirmed_at' => now()]);
             if ($rejection === null) {
                 $invoice->update(['status' => 'paid']);
                 $request->loadMissing('product.owner');

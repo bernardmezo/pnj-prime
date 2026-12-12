@@ -143,15 +143,7 @@ Route::middleware('auth')->group(function () {
     // ---- Use-case model: Admin P3M ----
     Route::middleware('role:admin_p3m')->prefix('p3m/produk-unggulan')->name('p3m.produk.')->group(function () {
         Route::get('/', [ProdukUnggulanController::class, 'index'])->name('index')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Lihat']);
-        Route::post('/', [ProdukUnggulanController::class, 'store'])->name('store')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Tambah']);
         Route::get('/{produk}', [ProdukUnggulanController::class, 'show'])->name('show')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Lihat']);
-        Route::get('/{produk}/edit', [ProdukUnggulanController::class, 'edit'])->name('edit')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Ubah']);
-        Route::patch('/{produk}', [ProdukUnggulanController::class, 'update'])->name('update')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Ubah']);
-        Route::patch('/{produk}/cancel', [ProdukUnggulanController::class, 'cancel'])->name('cancel')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Ubah']);
-        Route::get('/{produk}/opsi', [P3MOpsiController::class, 'index'])->name('opsi.index')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Lihat']);
-        Route::post('/{produk}/opsi', [P3MOpsiController::class, 'store'])->name('opsi.store')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Tambah']);
-        Route::patch('/opsi/{opsi}', [P3MOpsiController::class, 'update'])->name('opsi.update')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Ubah']);
-        Route::delete('/opsi/{opsi}', [P3MOpsiController::class, 'destroy'])->name('opsi.destroy')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Ubah']);
     });
     Route::get('/p3m/riwayat', [ProdukUnggulanController::class, 'riwayat'])->name('p3m.riwayat')->middleware('role:admin_p3m', 'fitur:produk-unggulan', 'permission:produk-unggulan,Lihat');
     Route::get('/p3m/dashboard', P3MDashboardController::class)->name('p3m.dashboard')->middleware(['role:admin_p3m', 'fitur:produk-unggulan', 'permission:produk-unggulan,Lihat']);
@@ -206,13 +198,9 @@ Route::middleware('auth')->group(function () {
         Route::patch('/verifikasi-akun/{user}/approve', [VerifikasiAkunController::class, 'approve'])->name('verify.akun.approve')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Verifikasi']);
         Route::patch('/verifikasi-akun/{user}/reject', [VerifikasiAkunController::class, 'reject'])->name('verify.akun.reject')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Verifikasi']);
         Route::get('/verifikasi-produk', [PimpinanProductCurationController::class, 'index'])->name('verify.produk')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Lihat']);
-        Route::get('/verifikasi', [PimpinanController::class, 'index'])->name('verify')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Lihat']);
         // Persetujuan final produk katalog (dari ProductCurationController, model Product).
         Route::patch('/verifikasi-produk/{product}/approve', [PimpinanProductCurationController::class, 'approve'])->name('verify.produk.approve')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Verifikasi']);
         Route::patch('/verifikasi-produk/{product}/reject', [PimpinanProductCurationController::class, 'reject'])->name('verify.produk.reject')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Verifikasi']);
-        // Verifikasi Produk Unggulan P3M (dari VerifikasiController, model ProdukUnggulan).
-        Route::patch('/verifikasi/{produk}/approve', [PimpinanController::class, 'approve'])->name('verify.approve')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Verifikasi']);
-        Route::patch('/verifikasi/{produk}/reject', [PimpinanController::class, 'reject'])->name('verify.reject')->middleware(['fitur:produk-unggulan', 'permission:produk-unggulan,Verifikasi']);
         Route::get('/pengajuan', [PimpinanController::class, 'pengajuan'])->name('pengajuan')->middleware(['fitur:pengajuan', 'permission:pengajuan,Lihat']);
         Route::patch('/pengajuan/{pengajuan}/approve', [PimpinanController::class, 'approvePengajuan'])->name('pengajuan.approve')->middleware(['fitur:pengajuan', 'permission:pengajuan,Verifikasi']);
         Route::patch('/pengajuan/{pengajuan}/reject', [PimpinanController::class, 'rejectPengajuan'])->name('pengajuan.reject')->middleware(['fitur:pengajuan', 'permission:pengajuan,Verifikasi']);
@@ -258,7 +246,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- Use-case model: Admin Pengelola Unit ----
-    Route::middleware('role:admin_pengelola,admin_jurusan')->prefix('pengelola')->name('pengelola.')->group(function () {
+    Route::middleware('role:admin_pengelola,admin_p3m,admin_jurusan')->prefix('pengelola')->name('pengelola.')->group(function () {
         Route::get('/dashboard', PengelolaDashboardController::class)->name('dashboard')->middleware(['fitur:katalog', 'permission:katalog,Lihat']);
         Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index')->middleware(['fitur:katalog', 'permission:katalog,Lihat']);
         Route::patch('/pesanan/{pengajuan}', [PesananController::class, 'update'])->name('pesanan.update')->middleware(['fitur:katalog', 'permission:katalog,Ubah']);

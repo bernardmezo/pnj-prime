@@ -42,7 +42,7 @@ class VerifikasiController extends Controller
 
     public function index(): Response
     {
-        $rows = ProdukUnggulan::where('status', 'Diajukan')
+        $rows = ProdukUnggulan::whereRaw('1 = 0')
             ->latest()
             ->get()
             ->map(fn ($p) => $this->serialize($p));
@@ -55,7 +55,7 @@ class VerifikasiController extends Controller
 
     public function approve(ProdukUnggulan $produk)
     {
-        abort_unless($produk->status === 'Diajukan', 403);
+        abort(403, 'Persetujuan produk unggulan dilakukan oleh Admin RTPU.');
 
         DB::transaction(function () use ($produk) {
             $layanan = Product::where('produk_unggulan_id', $produk->id)->first();
@@ -116,7 +116,7 @@ class VerifikasiController extends Controller
 
     public function reject(Request $request, ProdukUnggulan $produk)
     {
-        abort_unless($produk->status === 'Diajukan', 403);
+        abort(403, 'Penolakan produk unggulan dilakukan oleh Admin RTPU.');
 
         $request->validate(['catatan' => 'required|string|max:1000']);
 

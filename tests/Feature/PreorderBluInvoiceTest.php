@@ -46,6 +46,7 @@ class PreorderBluInvoiceTest extends TestCase
     private function requestFixture(string $fulfillment = 'Diantar'): array
     {
         $buyer = User::factory()->customer()->create();
+        $buyer->tenantProfile()->create(['company_name' => 'Perusahaan Uji']);
         $actor = User::factory()->adminRtpu()->create();
         $owner = User::factory()->create(['role' => 'admin_pengelola']);
         $category = ProductCategory::create(['name' => 'Test only', 'slug' => 'test-'.bin2hex(random_bytes(6)), 'is_active' => true]);

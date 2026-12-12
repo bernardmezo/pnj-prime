@@ -45,7 +45,10 @@ class UsecaseSeeder extends Seeder
                 'pembayaran' => ['Lihat' => true, 'Tambah' => true, 'Ubah' => false, 'Hapus' => false, 'Verifikasi' => false],
             ],
             'admin_rtpu' => ['katalog' => $full, 'pengajuan' => $full, 'verifikasi' => $full, 'pembayaran' => $full, 'produk-unggulan' => $read, 'master-pajak' => $full, 'laporan' => $full],
-            'admin_p3m' => ['produk-unggulan' => ['Lihat' => true, 'Tambah' => true, 'Ubah' => true, 'Hapus' => false, 'Verifikasi' => false]],
+            'admin_p3m' => [
+                'katalog' => ['Lihat' => true, 'Tambah' => true, 'Ubah' => true, 'Hapus' => false, 'Verifikasi' => false],
+                'produk-unggulan' => ['Lihat' => true, 'Tambah' => true, 'Ubah' => true, 'Hapus' => false, 'Verifikasi' => false],
+            ],
             'admin_pengelola' => [
                 'katalog' => ['Lihat' => true, 'Tambah' => true, 'Ubah' => true, 'Hapus' => false, 'Verifikasi' => false],
                 'pengajuan' => $read,

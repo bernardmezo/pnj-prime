@@ -73,50 +73,8 @@ export default function ProdukShow({ auth, item }) {
                                 <span className="font-semibold">Catatan Pimpinan RTPU: </span>{p.note}
                             </div>
                         )}
-                        <div className="mt-5 flex flex-wrap gap-2">
-                            {canUbahProduk(p.status) && (
-                                <SecondaryButton href={navHref('p3m.produk.edit', { id: p.id }, role)}>
-                                    Ubah
-                                </SecondaryButton>
-                            )}
-                            {canBatalProduk(p.status) && (
-                                <DangerButton onClick={() => { setCancelReason(''); setCancelOpen(true); }}>
-                                    Batalkan
-                                </DangerButton>
-                            )}
-                        </div>
                     </Card>
                 </div>
-                <ConfirmModal
-                    open={cancelOpen}
-                    title="Batalkan pengajuan ini?"
-                    desc="Pengajuan yang dibatalkan tidak dapat dilanjutkan. Alasan bersifat opsional."
-                    confirmLabel="Ya, batalkan"
-                    danger
-                    processing={processing}
-                    onConfirm={() => {
-                        setProcessing(true);
-                        router.patch(route('p3m.produk.cancel', p.id), { alasan: cancelReason }, {
-                            onFinish: () => { setProcessing(false); setCancelOpen(false); },
-                        });
-                    }}
-                    onClose={() => setCancelOpen(false)}
-                >
-                    <div>
-                        <label htmlFor="cancel-reason" className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--color-ink)' }}>
-                            Alasan (opsional)
-                        </label>
-                        <textarea
-                            id="cancel-reason"
-                            value={cancelReason}
-                            onChange={(e) => setCancelReason(e.target.value)}
-                            rows={3}
-                            placeholder="Tulis alasan pembatalan…"
-                            className="block w-full rounded-xl border bg-white px-4 py-2.5 text-sm outline-none"
-                            style={{ borderColor: 'var(--color-border)' }}
-                        />
-                    </div>
-                </ConfirmModal>
             </FadeIn>
         </DashboardLayout>
     );

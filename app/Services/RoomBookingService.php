@@ -17,8 +17,10 @@ class RoomBookingService
      */
     public function reserve(int $productId, int $pengajuanId, Carbon|string $startsAt, Carbon|string $endsAt): RoomBooking
     {
-        $start = Carbon::parse($startsAt);
-        $end = Carbon::parse($endsAt);
+        // Strings without an offset are WIB wall times; Carbon values are instants.
+        // PostgreSQL and Laravel bindings use UTC.
+        $start = Carbon::parse($startsAt, 'Asia/Jakarta')->utc();
+        $end = Carbon::parse($endsAt, 'Asia/Jakarta')->utc();
 
         if ($end->lte($start)) {
             throw ValidationException::withMessages([
@@ -78,7 +80,7 @@ class RoomBookingService
             ->where('status', 'ACTIVE')
             ->update([
                 'status' => 'RELEASED',
-                'released_at' => now(),
+                'released_at' => now()->utc(),
             ]);
     }
 }

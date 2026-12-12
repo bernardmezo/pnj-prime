@@ -189,7 +189,7 @@ class ReadyStockFulfillmentFlowTest extends TestCase
         $rtpu = User::factory()->adminRtpu()->create();
         $this->actingAs($rtpu)->patch(route('rtpu.verify.bayar.reject', $proof->id), ['catatan' => 'Bukti tidak terbaca.'])->assertSessionHasNoErrors();
         $this->assertSame('rejected', $proof->fresh()->verification_status);
-        $this->assertSame('Menunggu Pembayaran', $p->fresh()->status);
+        $this->assertSame('Dibatalkan', $p->fresh()->status);
     }
 
     public function test_ready_stock_receipt_includes_locked_shipping_amount(): void

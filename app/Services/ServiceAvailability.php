@@ -56,7 +56,9 @@ class ServiceAvailability
             throw ValidationException::withMessages(['jadwal' => 'Waktu selesai harus setelah waktu mulai.']);
         }
 
-        if ($start->lt(now())) {
+        // Schedule columns and offset-less inputs represent WIB wall time, not UTC.
+        $startInstant = Carbon::parse($start->format('Y-m-d H:i:s'), 'Asia/Jakarta');
+        if ($startInstant->lt(now())) {
             throw ValidationException::withMessages(['jadwal' => 'Jadwal tidak boleh di masa lalu.']);
         }
 

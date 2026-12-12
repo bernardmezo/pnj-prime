@@ -27,7 +27,7 @@ class CatalogController extends Controller
 
         $featuredQuery = Product::with([
             'category.parent',
-            'owner',
+            'owner:id,name,jurusan,unit_name',
             'opsi' => fn ($q) => $q->where('aktif', true)->urut(),
         ])
             ->withSum([

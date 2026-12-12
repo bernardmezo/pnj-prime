@@ -8,12 +8,20 @@ use App\Models\Pengajuan;
 use App\Models\User;
 use App\Notifications\NonPreorderInvoiceIssued;
 use App\Notifications\PreorderInvoiceIssued;
+use App\Notifications\ReadyStockReceipt;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class InvoiceService
 {
+    public static function parseManualDueDate(string $value): Carbon
+    {
+        $date = Carbon::parse($value, 'Asia/Jakarta');
+
+        return (strlen($value) === 10 ? $date->endOfDay() : $date)->utc();
+    }
+
     public function __construct(
         protected PengajuanWorkflow $workflow = new PengajuanWorkflow,
         protected TaxService $taxService = new TaxService,
@@ -47,8 +55,18 @@ class InvoiceService
             $quantity = (int) ($pengajuan->jumlah ?: 1);
             $shipping = 0;
             if (in_array($pengajuan->metode_pengambilan, ['kurir', 'Diantar'], true)) {
-                $rates = app(ShippingService::class)->preorderRates($pengajuan, $data['shipping_courier'] ?? '');
-                $rate = collect($rates)->firstWhere('service', $data['shipping_service'] ?? '');
+                $shippingService = app(ShippingService::class);
+                $customerShipping = $shippingService->customerSelection($pengajuan->catatan);
+                if (($customerShipping['courier'] ?? null) === 'jne' && ! empty($customerShipping['service'])) {
+                    $courier = 'jne';
+                    $service = $customerShipping['service'];
+                } else {
+                    // Legacy requests without a supported customer selection need explicit admin input.
+                    $courier = $data['shipping_courier'] ?? '';
+                    $service = $data['shipping_service'] ?? '';
+                }
+                $rates = $shippingService->preorderRates($pengajuan, $courier);
+                $rate = collect($rates)->firstWhere('service', $service);
                 if (! $rate) {
                     throw ValidationException::withMessages(['shipping_service' => 'Pilih layanan tarif live yang tersedia.']);
                 }
@@ -74,7 +92,7 @@ class InvoiceService
                 'invoice_number' => $this->generateInvoiceNumber($pengajuan),
                 'pengajuan_id' => $pengajuan->id, 'issued_by' => $issuer->id,
                 'request_snapshot' => $this->preorderRequestSnapshot($pengajuan) + ['options' => $options->map->only(['id', 'nama', 'harga', 'satuan', 'qty', 'subtotal'])->all()],
-                'issued_at' => now(), 'due_at' => Carbon::parse($data['due_date'])->endOfDay(),
+                'issued_at' => now(), 'due_at' => self::parseManualDueDate($data['due_date']),
                 'tax_rate_snapshot' => $data['tax_rate'], 'status' => 'draft', 'notes' => $data['notes'] ?? null,
                 'bank_snapshot' => ['id' => $bank->id, 'name' => $bank->nama, 'account' => $bank->rekening, 'holder' => $bank->holder, 'instructions' => $bank->instruksi],
             ]));
@@ -145,7 +163,7 @@ class InvoiceService
                 'pengajuan_id' => $pengajuan->id,
                 'issued_by' => $issuer->id,
                 'issued_at' => now(),
-                'due_at' => Carbon::parse($data['due_date'])->endOfDay(),
+                'due_at' => self::parseManualDueDate($data['due_date']),
                 'subtotal' => $taxCalc['subtotal'],
                 'tax_rate_snapshot' => $taxCalc['tax_rate_snapshot'],
                 'tax_amount' => $taxCalc['tax_amount'],
@@ -233,7 +251,7 @@ class InvoiceService
                 ]);
             }
             $pengajuan->update(['total' => $invoice->total]);
-            $invoice->update(['order_id' => $order->id, 'status' => 'issued', 'issued_at' => now()]);
+            $invoice->forceFill(['order_id' => $order->id, 'status' => 'issued', 'issued_at' => now()] + (config('manual_deadlines.enabled', false) ? ['manual_deadline_cohort' => true] : []))->save();
             $pengajuan->buyer->notify(new NonPreorderInvoiceIssued($invoice));
         });
     }
@@ -290,7 +308,7 @@ class InvoiceService
                     'unit_price' => $line->unit_price, 'quantity' => $line->quantity, 'subtotal' => $line->amount]);
             }
             $pengajuan->update(['total' => $invoice->total]);
-            $invoice->update(['order_id' => $order->id, 'status' => 'issued', 'issued_at' => now()]);
+            $invoice->forceFill(['order_id' => $order->id, 'status' => 'issued', 'issued_at' => now()] + (config('manual_deadlines.enabled', false) ? ['manual_deadline_cohort' => true] : []))->save();
             $pengajuan->buyer->notify(new PreorderInvoiceIssued($invoice));
         });
     }
@@ -532,7 +550,7 @@ class InvoiceService
     {
         $invoice = $pengajuan->invoices()->where('status', 'paid')->latest()->first();
         if ($invoice) {
-            $pengajuan->buyer?->notify(new \App\Notifications\ReadyStockReceipt($invoice));
+            $pengajuan->buyer?->notify(new ReadyStockReceipt($invoice));
         }
     }
 

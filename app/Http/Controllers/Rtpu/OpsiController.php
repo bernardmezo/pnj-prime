@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Opsi;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,31 +36,63 @@ class OpsiController extends Controller
 
     public function store(Request $request, Product $product)
     {
-        $data = $this->validated($request, $product);
-
-        $product->opsi()->create($this->attributes($data) + ['sumber' => 'admin']);
+        DB::transaction(function () use ($request, $product) {
+            $product = $this->lockedEditableProduct($product->id, $request);
+            $data = $this->validated($request, $product);
+            $this->requireReapproval($product, $request);
+            $product->opsi()->create($this->attributes($data) + ['sumber' => 'admin']);
+        });
 
         return back()->with('success', 'Opsi ditambahkan.');
     }
 
     public function update(Request $request, Opsi $opsi)
     {
-        $product = $this->ownerProduct($opsi);
-        $data = $this->validated($request, $product, $opsi);
-
-        $opsi->update($this->attributes($data));
+        $owner = $this->ownerProduct($opsi);
+        DB::transaction(function () use ($request, $opsi, $owner) {
+            $product = $this->lockedEditableProduct($owner->id, $request);
+            $opsi = $product->opsi()->whereKey($opsi->id)->lockForUpdate()->firstOrFail();
+            $data = $this->validated($request, $product, $opsi);
+            $this->requireReapproval($product, $request);
+            $opsi->update($this->attributes($data));
+        });
 
         return back()->with('success', 'Opsi diperbarui.');
     }
 
-    public function destroy(Opsi $opsi)
+    public function destroy(Request $request, Opsi $opsi)
     {
-        $this->ownerProduct($opsi);
-
-        // pengajuan_opsi keeps its price/name snapshot (nullOnDelete FK).
-        $opsi->delete();
+        $owner = $this->ownerProduct($opsi);
+        DB::transaction(function () use ($request, $opsi, $owner) {
+            $product = $this->lockedEditableProduct($owner->id, $request);
+            $opsi = $product->opsi()->whereKey($opsi->id)->lockForUpdate()->firstOrFail();
+            $this->requireReapproval($product, $request);
+            // pengajuan_opsi keeps its price/name snapshot (nullOnDelete FK).
+            $opsi->delete();
+        });
 
         return back()->with('success', 'Opsi dihapus.');
+    }
+
+    private function lockedEditableProduct(int $id, Request $request): Product
+    {
+        $product = Product::whereKey($id)->lockForUpdate()->firstOrFail();
+        abort_unless($request->user()->role === 'admin_rtpu'
+            && $product->owner_id === $request->user()->id
+            && $product->creator_role_snapshot === 'admin_rtpu', 403);
+        abort_unless(in_array($product->curation_status, ['draft', 'rejected', 'approved'], true), 403);
+
+        return $product;
+    }
+
+    private function requireReapproval(Product $product, Request $request): void
+    {
+        if ($product->curation_status === 'approved') {
+            $product->is_active = false;
+            $product->approved_at = null;
+            $product->approved_by = null;
+            $product->transitionTo('pending', $request->user());
+        }
     }
 
     private function ownerProduct(Opsi $opsi): Product

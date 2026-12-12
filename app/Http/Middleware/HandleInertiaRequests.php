@@ -65,9 +65,9 @@ class HandleInertiaRequests extends Middleware
                     'verifikasi_bayar' => Pengajuan::where('status', 'Menunggu Verifikasi Pembayaran')->count(),
                     'menunggu_pimpinan' => Schema::hasTable('produk_unggulan') ? ProdukUnggulan::where('status', 'Diajukan')->count() : 0,
                     'menunggu_rtpu_produk' => (Schema::hasTable('produk_unggulan') ? ProdukUnggulan::where('status', 'Diajukan')->count() : 0)
-                        + (Schema::hasTable('products') ? Product::whereIn('curation_status', ['pending', 'verified'])->count() : 0),
+                        + (Schema::hasTable('products') ? Product::whereIn('curation_status', ['pending', 'verified'])->whereIn('creator_role_snapshot', ['admin_pengelola', 'admin_p3m', 'admin_jurusan'])->count() : 0),
                     'persetujuan_final_produk' => Schema::hasTable('products')
-                        ? Product::whereIn('curation_status', ['pending', 'verified'])->count()
+                        ? Product::whereIn('curation_status', ['pending', 'verified'])->where('creator_role_snapshot', 'admin_rtpu')->count()
                         : 0,
                 ]
                 : null,

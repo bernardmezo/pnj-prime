@@ -53,6 +53,23 @@ class ProductCurationTest extends TestCase
         ]);
     }
 
+    public function test_rtpu_authored_catalog_requires_pimpinan_approval(): void
+    {
+        $category = ProductCategory::where('slug', 'jasa-layanan')->firstOrFail();
+        $this->actingAs($this->adminRtpu)->post(route('rtpu.layanan.store'), [
+            'tipe' => 'jasa', 'category_id' => $category->id, 'name' => 'Layanan RTPU uji', 'price' => 100, 'active' => true,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $product = Product::where('name', 'Layanan RTPU uji')->firstOrFail();
+        $this->assertSame('pending', $product->curation_status);
+        $this->assertFalse((bool) $product->is_active);
+        $this->assertNull($product->approved_by);
+        $this->actingAs($this->adminRtpu)->patch(route('rtpu.verify.produk.verify', 'prod-'.$product->id))->assertForbidden();
+        $this->actingAs($this->pimpinanRtpu)->patch(route('pimpinan.verify.produk.approve', $product))->assertRedirect();
+        $this->assertSame('approved', $product->fresh()->curation_status);
+        $this->assertTrue((bool) $product->fresh()->is_active);
+    }
+
     public function test_rtpu_catalog_review_receives_saved_form_details(): void
     {
         $product = Product::create([

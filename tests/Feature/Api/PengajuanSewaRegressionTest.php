@@ -7,6 +7,11 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\RoomBooking;
 use App\Models\User;
+use Carbon\Carbon;
+use Database\Seeders\ProductCategorySeeder;
+use Database\Seeders\SettingSeeder;
+use Database\Seeders\TaxRateSeeder;
+use Database\Seeders\UsecaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,11 +26,11 @@ class PengajuanSewaRegressionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->travelTo(\Carbon\Carbon::parse('2026-11-23 09:00:00'));
-        $this->seed(\Database\Seeders\UsecaseSeeder::class);
-        $this->seed(\Database\Seeders\ProductCategorySeeder::class);
-        $this->seed(\Database\Seeders\SettingSeeder::class);
-        $this->seed(\Database\Seeders\TaxRateSeeder::class);
+        $this->travelTo(Carbon::parse('2026-11-23 09:00:00'));
+        $this->seed(UsecaseSeeder::class);
+        $this->seed(ProductCategorySeeder::class);
+        $this->seed(SettingSeeder::class);
+        $this->seed(TaxRateSeeder::class);
         User::flushPermissionCache();
 
         $this->customer = User::factory()->customer()->create();
@@ -69,12 +74,13 @@ class PengajuanSewaRegressionTest extends TestCase
         $booking = RoomBooking::where('pengajuan_id', $pengajuan->id)->firstOrFail();
         $this->assertSame($this->room->id, $booking->product_id);
         $this->assertSame('ACTIVE', $booking->status);
-        $this->assertSame($payload['rental_start'], $booking->starts_at->format('Y-m-d\TH:i'));
-        $this->assertSame($payload['rental_end'], $booking->ends_at->format('Y-m-d\TH:i'));
+        $this->assertSame($payload['rental_start'], $booking->starts_at->copy()->timezone('Asia/Jakarta')->format('Y-m-d\TH:i'));
+        $this->assertSame($payload['rental_end'], $booking->ends_at->copy()->timezone('Asia/Jakarta')->format('Y-m-d\TH:i'));
     }
 
     public function test_conflicting_rental_does_not_leave_partial_submission(): void
     {
+        $this->customer->tenantProfile()->create(['company_name' => 'Perusahaan Uji']);
         $this->actingAs($this->customer)->post(route('customer.pengajuan.store'), $this->payload())
             ->assertSessionHasNoErrors();
         $this->assertDatabaseCount('pengajuan', 1);

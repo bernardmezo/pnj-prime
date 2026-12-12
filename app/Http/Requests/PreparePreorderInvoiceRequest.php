@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\InvoiceService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PreparePreorderInvoiceRequest extends FormRequest
@@ -22,7 +23,11 @@ class PreparePreorderInvoiceRequest extends FormRequest
             'shipping_service' => 'nullable|string|max:100',
             'tax_rate' => ['required', 'regex:/^\d{1,3}(?:\.\d{1,2})?$/D', 'numeric', 'between:0,100'],
             'bank_id' => 'required|integer|exists:metode_pembayaran,id',
-            'due_date' => 'required|date|after:today',
+            'due_date' => ['bail', 'required', 'string', 'regex:/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2})?$/D', 'date', function (string $attribute, string $value, \Closure $fail): void {
+                if (InvoiceService::parseManualDueDate($value)->lessThanOrEqualTo(now())) {
+                    $fail('Jatuh tempo harus setelah waktu saat ini (WIB).');
+                }
+            }],
             'notes' => 'nullable|string|max:1000',
         ];
     }

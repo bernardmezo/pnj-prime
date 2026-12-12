@@ -63,12 +63,12 @@ class ProductStatus
     {
         return [
             self::DRAFT => [self::PENDING, self::REJECTED],
-            self::PENDING => [self::VERIFIED, self::REJECTED, self::PERLU_REVISI_HARGA],
+            self::PENDING => [self::VERIFIED, self::APPROVED, self::REJECTED, self::PERLU_REVISI_HARGA],
             self::PERLU_REVISI_HARGA => [self::PENDING, self::COUNTER_OFFER, self::REJECTED],
             self::COUNTER_OFFER => [self::VERIFIED, self::PERLU_REVISI_HARGA, self::REJECTED],
             self::VERIFIED => [self::APPROVED, self::REJECTED, self::PERLU_REVISI_HARGA],
-            self::APPROVED => [self::APPROVED], // No change from approved
-            self::REJECTED => [self::DRAFT], // Can resubmit
+            self::APPROVED => [self::APPROVED, self::PENDING],
+            self::REJECTED => [self::DRAFT, self::PENDING],
         ];
     }
 
@@ -94,6 +94,7 @@ class ProductStatus
         return [
             self::DRAFT,
             self::REJECTED,
+            self::APPROVED,
             self::PERLU_REVISI_HARGA,
             self::COUNTER_OFFER,
         ];

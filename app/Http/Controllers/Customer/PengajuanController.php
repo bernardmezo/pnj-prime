@@ -3,26 +3,35 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicCalendarDate;
+use App\Models\Fitur;
 use App\Models\MetodePembayaran;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PaymentProof;
 use App\Models\Pengajuan;
 use App\Models\Product;
-use App\Services\ConfirmPaidPengajuan;
+use App\Models\User;
+use App\Notifications\NewPengajuanSubmitted;
 use App\Services\ManualPreorderPayment;
 use App\Services\MidtransService;
 use App\Services\PengajuanWorkflow;
 use App\Services\PricingService;
+use App\Services\RoomBookingService;
+use App\Services\ScheduleReschedule;
+use App\Services\ServiceAvailability;
+use App\Services\SyncMidtransPayment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -72,6 +81,7 @@ class PengajuanController extends Controller
             'catatan' => $p->catatan,
             'total' => $p->total,
             'note' => $p->catatan_peninjau,
+            'payment_proof_rejected' => $p->status === 'Dibatalkan' && ($p->order?->paymentProofs?->contains('verification_status', 'rejected') ?? false),
             'history' => $p->history ?? [],
             'pickup' => $p->pickupDetails(),
             'shipment' => $p->shipmentDetails(),
@@ -145,7 +155,7 @@ class PengajuanController extends Controller
             : null;
 
         return Inertia::render('Customer/Pengajuan/Create', [
-            'closedDates' => \App\Models\AcademicCalendarDate::where('type', 'academic_closed')
+            'closedDates' => AcademicCalendarDate::where('type', 'academic_closed')
                 ->whereDate('date', '>=', now()->toDateString())->orderBy('date')->get(['date', 'title'])
                 ->map(fn ($date) => ['date' => $date->date->format('Y-m-d'), 'title' => $date->title]),
             'layanan' => $layanan,
@@ -195,14 +205,16 @@ class PengajuanController extends Controller
 
         if ($data['tipe'] === 'jasa' && ! empty($data['tanggal'])) {
             $service = Product::findOrFail($data['product_id']);
-            \App\Services\ServiceAvailability::assertServiceDateAvailable($service, \Illuminate\Support\Carbon::parse($data['tanggal']));
+            ServiceAvailability::assertServiceDateAvailable($service, Carbon::parse($data['tanggal']));
         }
 
         if (in_array($data['tipe'], ['ruangan', 'alat'], true)) {
             $productForAvailability = Product::findOrFail($data['product_id']);
-            $start = \Illuminate\Support\Carbon::parse($data['rental_start']);
-            $end = \Illuminate\Support\Carbon::parse($data['rental_end']);
-            \App\Services\ServiceAvailability::assertAvailable($productForAvailability, $start, $end);
+            $start = Carbon::parse($data['rental_start'], 'Asia/Jakarta')->setTimezone('Asia/Jakarta');
+            $end = Carbon::parse($data['rental_end'], 'Asia/Jakarta')->setTimezone('Asia/Jakarta');
+            $data['rental_start'] = $start->format('Y-m-d H:i:s');
+            $data['rental_end'] = $end->format('Y-m-d H:i:s');
+            ServiceAvailability::assertAvailable($productForAvailability, $start, $end);
             if ($productForAvailability->layananSatuan() === 'per_jam') {
                 if (! $start->isSameDay($end) || $start->diffInMinutes($end) % 60 !== 0) {
                     throw ValidationException::withMessages(['jadwal' => 'Sewa per jam harus pada hari yang sama dengan durasi dalam jam penuh.']);
@@ -242,7 +254,7 @@ class PengajuanController extends Controller
         $pengajuan->kebutuhan_detail = $this->detailKebutuhan($data);
         if ($pengajuan->tipe === 'jasa' && ! empty($data['tanggal']) && ! empty($data['jam_mulai'])) {
             $pengajuan->jasa_auto_start = true;
-            $pengajuan->jadwal_mulai = \Illuminate\Support\Carbon::parse($data['tanggal'].' '.$data['jam_mulai']);
+            $pengajuan->jadwal_mulai = Carbon::parse($data['tanggal'].' '.$data['jam_mulai']);
         }
         if ($quote !== null) {
             // Ongkir final dihitung ulang oleh server saat verifikasi RTPU dari RajaOngkir live,
@@ -264,20 +276,20 @@ class PengajuanController extends Controller
                 $this->pricing->snapshot($pengajuan, $quote);
             }
             if ($pengajuan->isRental() && $pengajuan->product_id) {
-                app(\App\Services\RoomBookingService::class)->reserve(
+                app(RoomBookingService::class)->reserve(
                     $pengajuan->product_id,
                     $pengajuan->id,
-                    $pengajuan->rental_start,
-                    $pengajuan->rental_end,
+                    $pengajuan->rental_start->format('Y-m-d H:i:s'),
+                    $pengajuan->rental_end->format('Y-m-d H:i:s'),
                 );
             }
         });
 
-        $fitur = \App\Models\Fitur::where('key', 'verifikasi')->first();
+        $fitur = Fitur::where('key', 'verifikasi')->first();
         if (! $fitur || $fitur->aktif) {
-            \App\Models\User::where('role', 'admin_rtpu')->where('is_active', true)->get()
+            User::where('role', 'admin_rtpu')->where('is_active', true)->get()
                 ->filter(fn ($reviewer) => $reviewer->canDo('verifikasi', 'Lihat') && $reviewer->canDo('verifikasi', 'Verifikasi'))
-                ->each(fn ($reviewer) => $reviewer->notify(new \App\Notifications\NewPengajuanSubmitted($pengajuan)));
+                ->each(fn ($reviewer) => $reviewer->notify(new NewPengajuanSubmitted($pengajuan)));
         }
 
         return redirect()->route('customer.pengajuan.show', $pengajuan)
@@ -309,9 +321,11 @@ class PengajuanController extends Controller
             throw ValidationException::withMessages(['product_id' => 'Jenis pengajuan tidak sesuai dengan layanan yang dipilih.']);
         }
         if ($data['tipe'] === 'ruangan') {
-            $start = \Illuminate\Support\Carbon::parse($data['rental_start']);
-            $end = \Illuminate\Support\Carbon::parse($data['rental_end']);
-            \App\Services\ServiceAvailability::assertAvailable($product, $start, $end);
+            $start = Carbon::parse($data['rental_start'], 'Asia/Jakarta')->setTimezone('Asia/Jakarta');
+            $end = Carbon::parse($data['rental_end'], 'Asia/Jakarta')->setTimezone('Asia/Jakarta');
+            $data['rental_start'] = $start->format('Y-m-d H:i:s');
+            $data['rental_end'] = $end->format('Y-m-d H:i:s');
+            ServiceAvailability::assertAvailable($product, $start, $end);
             if ($product->layananSatuan() === 'per_jam' && (! $start->isSameDay($end) || $start->diffInMinutes($end) % 60 !== 0)) {
                 throw ValidationException::withMessages(['jadwal' => 'Sewa per jam harus pada hari yang sama dengan durasi dalam jam penuh.']);
             }
@@ -351,6 +365,7 @@ class PengajuanController extends Controller
                 $product = Product::with('category.parent')->find($value);
                 if ($product && $product->layananTipe() !== request()->input('tipe')) {
                     $fail('Jenis pengajuan tidak sesuai dengan layanan yang dipilih.');
+
                     return;
                 }
                 if ($product && $product->layananTipe() === 'produk'
@@ -467,93 +482,93 @@ class PengajuanController extends Controller
         abort_unless(in_array($pengajuan->status, ['Diajukan', 'Ditolak'], true), 403);
 
         return DB::transaction(function () use ($request, $pengajuan) {
-        $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
-        abort_unless(in_array($pengajuan->status, ['Diajukan', 'Ditolak'], true), 403);
-        if ($pengajuan->invoices()->whereIn('status', ['draft', 'issued', 'paid'])->exists()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['invoice' => 'Pengajuan terkunci karena invoice sudah disiapkan. Hubungi RTPU untuk membatalkan draf.']);
-        }
-
-        $data = $request->validate([
-            'keperluan' => 'nullable|string|max:2000',
-            'kebutuhan_detail' => 'nullable|array',
-            'kebutuhan_detail.jenis_pengujian' => 'nullable|string|max:255',
-            'kebutuhan_detail.metode_standar' => 'nullable|string|max:255',
-            'kebutuhan_detail.jumlah_sampel' => 'nullable|integer|min:1|max:100000',
-            'kebutuhan_detail.uraian_kebutuhan' => 'nullable|string|max:4000',
-            'kebutuhan_detail.konsultasi_biaya' => 'nullable|string|max:1000',
-            'jumlah' => 'nullable|string|max:100',
-            'tanggal' => $request->input('tanggal') === $pengajuan->tanggal?->format('Y-m-d')
-                ? 'nullable|date' : 'nullable|date|after_or_equal:'.now('Asia/Jakarta')->toDateString(),
-            'jam_mulai' => 'nullable|date_format:H:i',
-            'jam_selesai' => 'nullable|date_format:H:i|after:jam_mulai',
-            'peserta' => 'nullable|integer|min:1|max:10000',
-            'metode_pengambilan' => 'nullable|string|max:100',
-            'catatan' => 'nullable|string|max:2000',
-            'opsi' => 'nullable|array',
-            'opsi.*.id' => 'required|integer',
-            'opsi.*.qty' => 'nullable|integer|min:1',
-        ]);
-
-        if ($pengajuan->tipe === 'jasa' && ! empty($data['tanggal'])
-            && $data['tanggal'] !== $pengajuan->tanggal?->format('Y-m-d') && $pengajuan->product) {
-            \App\Services\ServiceAvailability::assertServiceDateAvailable($pengajuan->product, \Illuminate\Support\Carbon::parse($data['tanggal']));
-        }
-
-        $pengajuan->product?->assertAvailableQuantity($data['jumlah'] ?? $pengajuan->jumlah);
-        $data['tipe'] = $pengajuan->tipe; // kebutuhan_detail hanya untuk jasa
-        $pengajuan->fill(Arr::except($data, ['opsi']));
-        if ($pengajuan->jasa_auto_start && (array_key_exists('tanggal', $data) || array_key_exists('jam_mulai', $data))) {
-            if (! $pengajuan->tanggal || ! $pengajuan->jam_mulai) {
-                throw ValidationException::withMessages([
-                    ! $pengajuan->tanggal ? 'tanggal' : 'jam_mulai' => 'Jadwal otomatis membutuhkan tanggal dan jam mulai.',
-                ]);
+            $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($pengajuan->status, ['Diajukan', 'Ditolak'], true), 403);
+            if ($pengajuan->invoices()->whereIn('status', ['draft', 'issued', 'paid'])->exists()) {
+                throw ValidationException::withMessages(['invoice' => 'Pengajuan terkunci karena invoice sudah disiapkan. Hubungi RTPU untuk membatalkan draf.']);
             }
-            $pengajuan->jadwal_mulai = \Illuminate\Support\Carbon::parse($pengajuan->tanggal->format('Y-m-d').' '.$pengajuan->jam_mulai);
-        }
-        $pengajuan->kebutuhan_detail = $this->detailKebutuhan($data);
-        if ($pengajuan->status === 'Ditolak') {
-            $pengajuan->setStatus('Diajukan', 'Diajukan ulang oleh pemohon.');
-        }
 
-        // Only re-quote/re-snapshot when the form actually resubmits its
-        // add-on selection, so partial edits (keperluan only) never disturb
-        // the frozen snapshot or the stored total.
-        if ($request->has('opsi') && $pengajuan->product_id) {
-            $product = Product::with('category')->find($pengajuan->product_id);
-            if ($product) {
-                $selectionData = [
-                    'tipe' => $pengajuan->tipe,
-                    'jumlah' => $data['jumlah'] ?? $pengajuan->jumlah,
-                    'peserta' => $data['peserta'] ?? $pengajuan->peserta,
-                    'jam_mulai' => $data['jam_mulai'] ?? $pengajuan->jam_mulai,
-                    'jam_selesai' => $data['jam_selesai'] ?? $pengajuan->jam_selesai,
-                    'rental_start' => $pengajuan->rental_start?->format('Y-m-d H:i'),
-                    'rental_end' => $pengajuan->rental_end?->format('Y-m-d H:i'),
-                    'opsi' => $data['opsi'] ?? [],
-                ];
-                $quote = $this->pricing->quote($product, $this->selection($selectionData));
+            $data = $request->validate([
+                'keperluan' => 'nullable|string|max:2000',
+                'kebutuhan_detail' => 'nullable|array',
+                'kebutuhan_detail.jenis_pengujian' => 'nullable|string|max:255',
+                'kebutuhan_detail.metode_standar' => 'nullable|string|max:255',
+                'kebutuhan_detail.jumlah_sampel' => 'nullable|integer|min:1|max:100000',
+                'kebutuhan_detail.uraian_kebutuhan' => 'nullable|string|max:4000',
+                'kebutuhan_detail.konsultasi_biaya' => 'nullable|string|max:1000',
+                'jumlah' => 'nullable|string|max:100',
+                'tanggal' => $request->input('tanggal') === $pengajuan->tanggal?->format('Y-m-d')
+                    ? 'nullable|date' : 'nullable|date|after_or_equal:'.now('Asia/Jakarta')->toDateString(),
+                'jam_mulai' => 'nullable|date_format:H:i',
+                'jam_selesai' => 'nullable|date_format:H:i|after:jam_mulai',
+                'peserta' => 'nullable|integer|min:1|max:10000',
+                'metode_pengambilan' => 'nullable|string|max:100',
+                'catatan' => 'nullable|string|max:2000',
+                'opsi' => 'nullable|array',
+                'opsi.*.id' => 'required|integer',
+                'opsi.*.qty' => 'nullable|integer|min:1',
+            ]);
 
-                $pengajuan->total = $quote['subtotal'];
-                if ($pengajuan->isRental()) {
-                    $pengajuan->rental_billing_duration = $quote['lines'][0]['multiplier'];
-                    $pengajuan->rental_billing_unit = $quote['lines'][0]['satuan'];
+            if ($pengajuan->tipe === 'jasa' && ! empty($data['tanggal'])
+                && $data['tanggal'] !== $pengajuan->tanggal?->format('Y-m-d') && $pengajuan->product) {
+                ServiceAvailability::assertServiceDateAvailable($pengajuan->product, Carbon::parse($data['tanggal']));
+            }
+
+            $pengajuan->product?->assertAvailableQuantity($data['jumlah'] ?? $pengajuan->jumlah);
+            $data['tipe'] = $pengajuan->tipe; // kebutuhan_detail hanya untuk jasa
+            $pengajuan->fill(Arr::except($data, ['opsi']));
+            if ($pengajuan->jasa_auto_start && (array_key_exists('tanggal', $data) || array_key_exists('jam_mulai', $data))) {
+                if (! $pengajuan->tanggal || ! $pengajuan->jam_mulai) {
+                    throw ValidationException::withMessages([
+                        ! $pengajuan->tanggal ? 'tanggal' : 'jam_mulai' => 'Jadwal otomatis membutuhkan tanggal dan jam mulai.',
+                    ]);
                 }
-                $pengajuan->save();
-
-                // Snapshots are append-only; a resubmission replaces the
-                // previous draft snapshot with the newly quoted one.
-                $pengajuan->opsi()->delete();
-                $this->pricing->snapshot($pengajuan, $quote);
-
-                return redirect()->route('customer.pengajuan.show', $pengajuan)
-                    ->with('success', 'Perubahan tersimpan.');
+                $pengajuan->jadwal_mulai = Carbon::parse($pengajuan->tanggal->format('Y-m-d').' '.$pengajuan->jam_mulai);
             }
-        }
+            $pengajuan->kebutuhan_detail = $this->detailKebutuhan($data);
+            if ($pengajuan->status === 'Ditolak') {
+                $pengajuan->setStatus('Diajukan', 'Diajukan ulang oleh pemohon.');
+            }
 
-        $pengajuan->save();
+            // Only re-quote/re-snapshot when the form actually resubmits its
+            // add-on selection, so partial edits (keperluan only) never disturb
+            // the frozen snapshot or the stored total.
+            if ($request->has('opsi') && $pengajuan->product_id) {
+                $product = Product::with('category')->find($pengajuan->product_id);
+                if ($product) {
+                    $selectionData = [
+                        'tipe' => $pengajuan->tipe,
+                        'jumlah' => $data['jumlah'] ?? $pengajuan->jumlah,
+                        'peserta' => $data['peserta'] ?? $pengajuan->peserta,
+                        'jam_mulai' => $data['jam_mulai'] ?? $pengajuan->jam_mulai,
+                        'jam_selesai' => $data['jam_selesai'] ?? $pengajuan->jam_selesai,
+                        'rental_start' => $pengajuan->rental_start?->format('Y-m-d H:i'),
+                        'rental_end' => $pengajuan->rental_end?->format('Y-m-d H:i'),
+                        'opsi' => $data['opsi'] ?? [],
+                    ];
+                    $quote = $this->pricing->quote($product, $this->selection($selectionData));
 
-        return redirect()->route('customer.pengajuan.show', $pengajuan)
-            ->with('success', 'Perubahan tersimpan.');
+                    $pengajuan->total = $quote['subtotal'];
+                    if ($pengajuan->isRental()) {
+                        $pengajuan->rental_billing_duration = $quote['lines'][0]['multiplier'];
+                        $pengajuan->rental_billing_unit = $quote['lines'][0]['satuan'];
+                    }
+                    $pengajuan->save();
+
+                    // Snapshots are append-only; a resubmission replaces the
+                    // previous draft snapshot with the newly quoted one.
+                    $pengajuan->opsi()->delete();
+                    $this->pricing->snapshot($pengajuan, $quote);
+
+                    return redirect()->route('customer.pengajuan.show', $pengajuan)
+                        ->with('success', 'Perubahan tersimpan.');
+                }
+            }
+
+            $pengajuan->save();
+
+            return redirect()->route('customer.pengajuan.show', $pengajuan)
+                ->with('success', 'Perubahan tersimpan.');
         });
     }
 
@@ -565,17 +580,17 @@ class PengajuanController extends Controller
         $request->validate(['alasan' => 'nullable|string|max:500']);
 
         DB::transaction(function () use ($request, $pengajuan) {
-        $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
-        abort_unless(in_array($pengajuan->status, ['Diajukan', 'Ditolak', 'Menunggu Pembayaran'], true), 403);
-        $pengajuan->setStatus('Dibatalkan', $request->alasan ?? 'Dibatalkan oleh pemohon.');
-        $pengajuan->save();
+            $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($pengajuan->status, ['Diajukan', 'Ditolak', 'Menunggu Pembayaran'], true), 403);
+            $pengajuan->setStatus('Dibatalkan', $request->alasan ?? 'Dibatalkan oleh pemohon.');
+            $pengajuan->save();
 
-        if ($pengajuan->order && $pengajuan->order->status === 'menunggu_pembayaran') {
-            $pengajuan->order->update(['status' => 'dibatalkan']);
-        }
+            if ($pengajuan->order && $pengajuan->order->status === 'menunggu_pembayaran') {
+                $pengajuan->order->update(['status' => 'dibatalkan']);
+            }
 
-        // Sewa: lepas jadwal yang terkunci agar slot bisa dipesan pengguna lain.
-        app(\App\Services\RoomBookingService::class)->releaseForPengajuan($pengajuan->id);
+            // Sewa: lepas jadwal yang terkunci agar slot bisa dipesan pengguna lain.
+            app(RoomBookingService::class)->releaseForPengajuan($pengajuan->id);
 
         });
 
@@ -745,7 +760,7 @@ class PengajuanController extends Controller
         if ($latestPayment && $latestPayment->status === 'pending') {
             try {
                 $statusRes = $this->midtrans->getTransactionStatus($latestPayment->order_id);
-                app(\App\Services\SyncMidtransPayment::class)->handle($latestPayment, $statusRes);
+                app(SyncMidtransPayment::class)->handle($latestPayment, $statusRes);
                 $latestPayment->refresh();
                 $pengajuan->refresh();
             } catch (\Exception $e) {
@@ -786,8 +801,11 @@ class PengajuanController extends Controller
                 }
                 $locked = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
                 abort_unless($locked->status === 'Menunggu Pembayaran', 403);
+                if ($locked->order?->paymentProofs()->where('verification_status', 'rejected')->exists()) {
+                    throw ValidationException::withMessages(['payment' => 'Bukti sebelumnya ditolak. Silakan buat pesanan baru.']);
+                }
                 if ($locked->payments()->whereIn('status', ['pending', 'paid'])->exists()) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Pembayaran Midtrans belum diselesaikan. Hubungi RTPU sebelum transfer manual.']);
+                    throw ValidationException::withMessages(['payment' => 'Pembayaran Midtrans belum diselesaikan. Hubungi RTPU sebelum transfer manual.']);
                 }
                 $order = $locked->order()->where('status', 'menunggu_pembayaran')->first();
                 if (! $order) {
@@ -810,7 +828,7 @@ class PengajuanController extends Controller
             });
         } catch (\Throwable $e) {
             if ($path) {
-                \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+                Storage::disk('local')->delete($path);
             }
             throw $e;
         }
@@ -826,7 +844,7 @@ class PengajuanController extends Controller
             'start' => 'required|date',
             'end' => 'required|date|after:start',
         ]);
-        app(\App\Services\ScheduleReschedule::class)->customerReschedule($pengajuan, $data['start'], $data['end']);
+        app(ScheduleReschedule::class)->customerReschedule($pengajuan, $data['start'], $data['end']);
 
         return back()->with('success', 'Jadwal pengganti berhasil disimpan. Pesanan tetap berjalan.');
     }

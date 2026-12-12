@@ -14,13 +14,17 @@ const CHECKLIST = [
 ];
 
 export default function VerifikasiLayanan({ auth, antrean = [], selected = null, bluBanks = [], shippingCouriers = [], rentalNeedsPimpinan = false }) {
-    const invoiceForm = useForm({ unit_price: selected?.product_detail?.final_price ?? selected?.product_detail?.base_price ?? '', shipping_courier: '', shipping_service: '', shipping_amount: 0, tax_rate: '0', bank_id: '', due_date: '', notes: '' });
+    const hasCustomerShipping = selected?.customer_shipping?.courier === 'jne' && !!selected?.customer_shipping?.service;
+    const invoiceForm = useForm({ unit_price: selected?.product_detail?.final_price ?? selected?.product_detail?.base_price ?? '', shipping_courier: hasCustomerShipping && selected?.is_preorder ? 'jne' : '', shipping_service: hasCustomerShipping && selected?.is_preorder ? selected.customer_shipping.service : '', shipping_amount: 0, tax_rate: '0', bank_id: '', due_date: '', notes: '' });
     const [rates, setRates] = useState([]);
     const [shippingError, setShippingError] = useState('');
     const [loadingRates, setLoadingRates] = useState(false);
     const delivery = ['kurir', 'Diantar'].includes(selected?.fulfillment);
     useEffect(() => {
         setRates([]);
+        setShippingError('');
+        setLoadingRates(false);
+        if (selected?.is_preorder && hasCustomerShipping) return;
         invoiceForm.setData('shipping_service', '');
         invoiceForm.setData('shipping_amount', 0);
         if (!delivery || !invoiceForm.data.shipping_courier) return;
@@ -36,7 +40,7 @@ export default function VerifikasiLayanan({ auth, antrean = [], selected = null,
             .catch((error) => { if (error.name !== 'AbortError') setShippingError(error.message); })
             .finally(() => { if (!controller.signal.aborted) setLoadingRates(false); });
         return () => controller.abort();
-    }, [selected?.id, delivery, invoiceForm.data.shipping_courier]);
+    }, [selected?.id, selected?.is_preorder, hasCustomerShipping, delivery, invoiceForm.data.shipping_courier]);
     const rows = antrean;
     const pesananRows = rows.filter((row) => !row.is_product);
     const sel = selected;
@@ -234,12 +238,21 @@ export default function VerifikasiLayanan({ auth, antrean = [], selected = null,
                                         {sel.is_preorder && <label className="block text-sm">Harga barang per unit (Rp)<input required inputMode="numeric" className="mt-1 block w-full rounded-xl border-[var(--color-border)]" value={invoiceForm.data.unit_price === '' ? '' : Number(invoiceForm.data.unit_price).toLocaleString('id-ID')} onChange={(event) => invoiceForm.setData('unit_price', event.target.value.replace(/\D/g, '') === '' ? '' : Number(event.target.value.replace(/\D/g, '')))} /></label>}
                                         {sel.is_preorder && (delivery ? <div className="space-y-3">
                                             <p className="text-sm">Pilihan pelanggan: diantar. Tarif dihitung live dari kota tujuan tersimpan dan berat produk × jumlah.</p>
+                                            {hasCustomerShipping ? <div className="space-y-1 text-sm">
+                                                <p className="font-semibold">Pengiriman JNE (dipilih Customer)</p>
+                                                {sel.customer_shipping.address && <p>Alamat: {sel.customer_shipping.address}</p>}
+                                                <p>Kurir: JNE</p>
+                                                <p>Layanan dipilih: {sel.customer_shipping.service}</p>
+                                                <p className="text-xs text-[var(--color-muted)]">Tarif final dihitung ulang server saat draf invoice disimpan.</p>
+                                            </div> : <>
+                                            <p role="alert" className="text-xs text-[var(--color-danger)]">Pengajuan lama belum memiliki pilihan layanan Customer. Pilih ekspedisi dan layanan dari tarif live.</p>
                                             <label className="block text-sm">Ekspedisi<select required className="mt-1 block w-full rounded-xl border-[var(--color-border)]" value={invoiceForm.data.shipping_courier} onChange={(event) => invoiceForm.setData('shipping_courier', event.target.value)}><option value="">Pilih ekspedisi</option>{shippingCouriers.map((code) => <option key={code} value={code}>{code.toUpperCase()}</option>)}</select></label>
                                             {loadingRates && <p role="status">Memuat tarif live…</p>}
                                             {shippingError && <p role="alert" className="text-sm text-[var(--color-danger)]">{shippingError} Invoice pengiriman belum dapat disiapkan; tidak ada tarif pengganti otomatis.</p>}
                                             <label className="block text-sm">Layanan &amp; ongkir<select required disabled={loadingRates || !rates.length} className="mt-1 block w-full rounded-xl border-[var(--color-border)]" value={invoiceForm.data.shipping_service} onChange={(event) => { const rate = rates.find((item) => item.service === event.target.value); invoiceForm.setData((data) => ({ ...data, shipping_service: event.target.value, shipping_amount: rate?.amount ?? 0 })); }}><option value="">Pilih tarif live</option>{rates.map((rate) => <option key={rate.service} value={rate.service}>{rate.service} · {rupiah(rate.amount)} · estimasi {rate.etd || 'tidak tersedia'}</option>)}</select></label>
+                                        </>}
                                         </div> : <p className="text-sm">Pilihan pelanggan: ambil di PNJ · Ongkir Rp 0</p>)}
-                                        {(sel.is_preorder ? [['tax_rate', 'Pajak barang (%)', 'number'], ['due_date', 'Jatuh tempo', 'date'], ['notes', 'Catatan invoice', 'text']] : [['tax_rate', 'Pajak sewa (%)', 'number'], ['due_date', 'Jatuh tempo', 'date'], ['notes', 'Catatan invoice', 'text']]).map(([key, label, type]) => <label key={key} className="block text-sm">{label}<input required={key !== 'notes'} type={type} min={type === 'number' ? 0 : undefined} step={key === 'tax_rate' ? '0.01' : undefined} className="mt-1 block w-full rounded-xl border-[var(--color-border)]" value={invoiceForm.data[key]} onChange={(event) => invoiceForm.setData(key, event.target.value)} /></label>)}
+                                        {(sel.is_preorder ? [['tax_rate', 'Pajak barang (%)', 'number'], ['due_date', 'Jatuh tempo (WIB)', 'datetime-local'], ['notes', 'Catatan invoice', 'text']] : [['tax_rate', 'Pajak sewa (%)', 'number'], ['due_date', 'Jatuh tempo (WIB)', 'datetime-local'], ['notes', 'Catatan invoice', 'text']]).map(([key, label, type]) => <label key={key} className="block text-sm">{label}<input required={key !== 'notes'} type={type} min={type === 'number' ? 0 : undefined} step={key === 'tax_rate' ? '0.01' : undefined} className="mt-1 block w-full rounded-xl border-[var(--color-border)]" value={invoiceForm.data[key]} onChange={(event) => invoiceForm.setData(key, event.target.value)} /></label>)}
                                         <label className="block text-sm">Rekening resmi BLU<select required className="mt-1 block w-full rounded-xl border-[var(--color-border)]" value={invoiceForm.data.bank_id} onChange={(event) => invoiceForm.setData('bank_id', event.target.value)}><option value="">Pilih rekening</option>{bluBanks.map((bank) => <option key={bank.id} value={bank.id}>{bank.nama} · {bank.rekening} · {bank.holder}</option>)}</select></label>
                                         {Object.values(invoiceForm.errors).map((error) => <p role="alert" key={error} className="text-sm text-red-700">{error}</p>)}
                                         {sel.is_preorder && <button disabled={!bluBanks.length || invoiceForm.processing || (delivery && (loadingRates || !invoiceForm.data.shipping_service || !!shippingError))} className="rounded-full bg-[var(--color-accent)] px-4 py-2 text-sm text-white disabled:opacity-40">Simpan draf invoice</button>}

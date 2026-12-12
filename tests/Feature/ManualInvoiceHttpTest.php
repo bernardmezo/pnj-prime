@@ -31,6 +31,7 @@ class ManualInvoiceHttpTest extends TestCase
     private function fixture(string $type = 'jasa'): array
     {
         $buyer = User::factory()->customer()->create();
+        $buyer->tenantProfile()->create(['company_name' => 'Perusahaan Uji']);
         $staff = User::factory()->adminRtpu()->create();
         $owner = User::factory()->create(['role' => 'admin_pengelola']);
         $category = ProductCategory::create(['name' => 'Fixture', 'slug' => 'fixture', 'is_active' => true]);
@@ -40,6 +41,58 @@ class ManualInvoiceHttpTest extends TestCase
         $data = ['bank_id' => $bank->id, 'due_date' => now()->addDays(3)->toDateString(), 'tax_rate' => '10'];
 
         return [$request, $buyer, $staff, $owner, $bank, $data];
+    }
+
+    public function test_wib_deadline_is_converted_to_utc_across_midnight(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2030-01-01 16:00:00', 'UTC'));
+        [$request, , $staff, , , $data] = $this->fixture();
+        $data['due_date'] = '2030-01-02T00:30';
+        $this->actingAs($staff)->patch(route('rtpu.verify.layanan.approve', $request), $data)->assertSessionHasNoErrors();
+        $this->assertSame('2030-01-01 17:30:00', $request->fresh()->latestInvoice->due_at->format('Y-m-d H:i:s'));
+    }
+
+    public function test_deadline_must_be_future_in_wib(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2030-01-01 17:30:00', 'UTC'));
+        [$request, , $staff, , , $data] = $this->fixture();
+        $data['due_date'] = '2030-01-02T00:30';
+        $this->actingAs($staff)->patch(route('rtpu.verify.layanan.approve', $request), $data)->assertSessionHasErrors('due_date');
+        $this->assertSame('Diajukan', $request->fresh()->status);
+    }
+
+    public function test_proof_at_exact_deadline_is_rejected(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2030-01-01 16:00:00', 'UTC'));
+        [$request, $buyer, $staff, , $bank, $data] = $this->fixture();
+        $data['due_date'] = '2030-01-02T00:30';
+        $this->actingAs($staff)->patch(route('rtpu.verify.layanan.approve', $request), $data)->assertSessionHasNoErrors();
+        $this->travelTo(\Carbon\Carbon::parse('2030-01-01 17:30:00', 'UTC'));
+        $this->actingAs($buyer)->post(route('customer.pengajuan.proof', $request), ['metode_id' => $bank->id, 'bukti' => UploadedFile::fake()->image('proof.jpg')])->assertSessionHasErrors('metode_id');
+        $this->assertSame(0, $request->fresh()->order->paymentProofs()->count());
+    }
+
+    public function test_proof_just_before_deadline_can_be_verified_afterwards(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2030-01-01 16:00:00', 'UTC'));
+        [$request, $buyer, $staff, , $bank, $data] = $this->fixture();
+        $data['due_date'] = '2030-01-02T00:30';
+        $this->actingAs($staff)->patch(route('rtpu.verify.layanan.approve', $request), $data)->assertSessionHasNoErrors();
+        $this->travelTo(\Carbon\Carbon::parse('2030-01-01 17:29:59', 'UTC'));
+        $this->actingAs($buyer)->post(route('customer.pengajuan.proof', $request), ['metode_id' => $bank->id, 'bukti' => UploadedFile::fake()->image('proof.jpg')])->assertSessionHasNoErrors();
+        $proof = $request->fresh()->order->paymentProofs()->firstOrFail();
+        $this->travelTo(\Carbon\Carbon::parse('2030-01-01 17:31:00', 'UTC'));
+        $this->actingAs($staff)->patch(route('rtpu.verify.bayar.accept', $proof))->assertSessionHasNoErrors();
+        $this->assertSame('Lunas', $request->fresh()->status);
+    }
+
+    public function test_legacy_date_only_uses_end_of_day_wib(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2030-01-01 17:30:00', 'UTC'));
+        [$request, , $staff, , , $data] = $this->fixture();
+        $data['due_date'] = '2030-01-02';
+        $this->actingAs($staff)->patch(route('rtpu.verify.layanan.approve', $request), $data)->assertSessionHasNoErrors();
+        $this->assertSame('2030-01-02 16:59:59', $request->fresh()->latestInvoice->due_at->format('Y-m-d H:i:s'));
     }
 
     public function test_jasa_http_approval_rejection_and_verification(): void
@@ -71,6 +124,7 @@ class ManualInvoiceHttpTest extends TestCase
     {
         [$request, $buyer, $staff, , $bank, $data] = $this->fixture();
         $other = User::factory()->customer()->create();
+        $other->tenantProfile()->create(['company_name' => 'Perusahaan Lain']);
         $this->actingAs($other)->patch(route('rtpu.verify.layanan.approve', $request->id), $data)->assertForbidden();
         $this->assertSame('Diajukan', $request->fresh()->status);
         $this->actingAs($staff)->patch(route('rtpu.verify.layanan.approve', $request->id), $data)->assertSessionHasNoErrors();

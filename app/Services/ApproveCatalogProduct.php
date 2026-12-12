@@ -12,6 +12,7 @@ class ApproveCatalogProduct
     {
         DB::transaction(function () use ($product, $reviewer) {
             $locked = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+            abort_unless((new \App\Policies\ProductPolicy)->approve($reviewer, $locked), 403);
             abort_unless(in_array($locked->curation_status, ['pending', 'verified'], true), 422, 'Produk tidak lagi menunggu persetujuan.');
             $meta = $locked->meta ?? [];
             if ($reviewer->role === 'admin_rtpu') {
@@ -24,13 +25,13 @@ class ApproveCatalogProduct
                 $meta['pimpinan_approver_name'] = $reviewer->name;
             }
             $locked->update([
-                'curation_status' => 'approved',
                 'is_active' => true,
                 'approved_at' => now(),
                 'approved_by' => $reviewer->id,
                 'rejection_reason' => null,
                 'meta' => $meta,
             ]);
+            $locked->transitionTo('approved', $reviewer);
         });
     }
 }

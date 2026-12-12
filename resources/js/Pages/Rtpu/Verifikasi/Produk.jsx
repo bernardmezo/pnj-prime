@@ -216,14 +216,14 @@ export default function VerifikasiProduk({ auth, products }) {
                                     )}
 
                                     <div className="mt-5 border-t pt-5" style={{ borderColor: 'var(--color-border)' }}>
-                                        <ReviewPanel
+                                        {detail ? <ReviewPanel
                                             title="Panel peninjau"
                                             checklist={String(sel.id).startsWith('prod-') ? [] : CHECKLIST}
                                             approveLabel="Setujui"
                                             onApprove={handleVerify}
                                             onReject={handleReject}
                                             processing={processing}
-                                        />
+                                        /> : <p>Arsip pengajuan lama hanya dapat dilihat.</p>}
                                     </div>
                                 </Card>
                     </div>

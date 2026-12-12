@@ -2,10 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Pengajuan;
-use App\Models\AuditLog;
+use App\Notifications\PesananDiverifikasi;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -135,12 +136,12 @@ class PengajuanWorkflow
             $user = Auth::user();
             $actor = $actorName ?? ($user ? $user->name : 'Sistem');
 
+            $oldStatus = $locked->status;
             $pengajuan->pushHistory($targetStatus, $note, $actor);
             $pengajuan->status = $targetStatus;
             if ($note) {
                 $pengajuan->catatan_peninjau = $note;
             }
-            $oldStatus = $current;
             $pengajuan->save();
 
             // Catat audit log transisi status
@@ -194,8 +195,8 @@ class PengajuanWorkflow
                 $this->roomBookingService->reserve(
                     $pengajuan->product_id,
                     $pengajuan->id,
-                    $pengajuan->rental_start,
-                    $pengajuan->rental_end,
+                    $pengajuan->rental_start->format('Y-m-d H:i:s'),
+                    $pengajuan->rental_end->format('Y-m-d H:i:s'),
                 );
             }
         });
@@ -212,7 +213,7 @@ class PengajuanWorkflow
         // kirim email ke Customer agar tahu harus membayar. Preorder punya
         // notifikasi invoice sendiri (PreorderInvoiceIssued) sehingga di-skip.
         if ($targetStatus === 'Menunggu Pembayaran' && ! $pengajuan->isPreorder()) {
-            $pengajuan->buyer?->notify(new \App\Notifications\PesananDiverifikasi($pengajuan));
+            $pengajuan->buyer?->notify(new PesananDiverifikasi($pengajuan));
         }
 
         return $pengajuan->fresh(['order.items', 'product']);

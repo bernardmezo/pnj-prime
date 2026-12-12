@@ -19,6 +19,7 @@ class ProductCurationController extends Controller
     {
         $products = Product::with(['category', 'owner:id,name,phone,nip,jurusan,institution,unit_name', 'approver:id,name'])
             ->whereIn('curation_status', ['pending', 'verified'])
+            ->where('creator_role_snapshot', 'admin_rtpu')
             ->latest()
             ->get()
             ->map(fn (Product $p) => [
@@ -75,14 +76,13 @@ class ProductCurationController extends Controller
             return back()->withErrors(['catatan' => 'Alasan atau catatan penolakan wajib diisi.']);
         }
 
-        if (! in_array($product->curation_status, ['pending', 'verified'], true)) {
-            abort(422, 'Hanya produk berstatus pending atau verified yang dapat ditolak Pimpinan.');
-        }
-
-        // Use transitionTo() for audit trail
-        $product->rejection_reason = $catatan;
-        $product->is_active = false;
-        $product->transitionTo('rejected', Auth::user(), $catatan);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($product, $request, $catatan) {
+            $locked = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+            abort_unless((new \App\Policies\ProductPolicy)->approve($request->user(), $locked), 403);
+            $locked->rejection_reason = $catatan;
+            $locked->is_active = false;
+            $locked->transitionTo('rejected', $request->user(), $catatan);
+        });
 
         return back()->with('success', 'Produk ditolak oleh Pimpinan.');
     }

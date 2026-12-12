@@ -27,9 +27,9 @@ class EnsurePermission
                 'user_id' => auth()->id(),
                 'action' => 'permission_denied',
                 'entity_type' => 'Permission',
-                'entity_id' => "{$fitur}/{$aksi}",
+                'entity_id' => null,
                 'old_values' => [],
-                'new_values' => [],
+                'new_values' => ['fitur' => $fitur, 'aksi' => $aksi],
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);

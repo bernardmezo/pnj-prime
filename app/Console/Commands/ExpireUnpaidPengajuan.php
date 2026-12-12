@@ -38,6 +38,15 @@ class ExpireUnpaidPengajuan extends Command
             ->chunkById(100, function ($batch) use (&$count, $hours) {
                 DB::transaction(function () use ($batch, &$count, $hours) {
                     foreach ($batch as $item) {
+                        if (DB::getDriverName() === 'sqlite') {
+                            DB::table('pengajuan')->where('id', $item->id)->update(['id' => DB::raw('id')]);
+                        }
+                        $item = Pengajuan::whereKey($item->id)->lockForUpdate()->first();
+                        if (! $item || $item->status !== 'Menunggu Pembayaran' || $item->updated_at->greaterThan(Carbon::now()->subHours($hours))
+                            || $item->invoices()->where('status', 'issued')->whereNotNull('bank_snapshot')->exists()
+                            || $item->payments()->exists()) {
+                            continue;
+                        }
                         $item->pushHistory(
                             'Dibatalkan',
                             "Kedaluwarsa otomatis: batas waktu pembayaran ({$hours} jam) terlampaui.",

@@ -81,6 +81,7 @@ class Product extends Model
 
     protected $fillable = [
         'owner_id',
+        'creator_role_snapshot',
         'category_id',
         'target_audience',
         'name',
@@ -106,6 +107,15 @@ class Product extends Model
     ];
 
     protected $hidden = ['cost_price'];
+
+    public function setCreatorRoleSnapshotAttribute(?string $value): void
+    {
+        if ($this->exists && $value !== ($this->getRawOriginal('creator_role_snapshot'))) {
+            throw new \LogicException('Snapshot peran pembuat tidak dapat diubah.');
+        }
+
+        $this->attributes['creator_role_snapshot'] = $value;
+    }
 
     protected function casts(): array
     {
@@ -242,6 +252,12 @@ class Product extends Model
             throw new \InvalidArgumentException(
                 "Invalid status transition from '{$this->curation_status}' to '{$status}'."
             );
+        }
+
+        if ($status === 'pending' && ! in_array($this->creator_role_snapshot, ['admin_rtpu', 'admin_pengelola', 'admin_p3m', 'admin_jurusan'], true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'creator_role_snapshot' => 'Asal pembuat produk belum diketahui. Hubungi administrator untuk rekonsiliasi sebelum mengajukan produk.',
+            ]);
         }
 
         $oldStatus = $this->curation_status;

@@ -57,6 +57,9 @@ class LayananController extends Controller
             'type' => $type,
             'price' => $p->final_price,
             'status' => $p->is_active ? 'Aktif' : 'Nonaktif',
+            'curation_status' => $p->curation_status,
+            'rejection_reason' => $p->rejection_reason,
+            'can_edit' => (new \App\Policies\ProductPolicy)->update(Auth::user(), $p),
             'dari_pu' => (bool) $p->produk_unggulan_id,
             // Data lengkap untuk form edit
             'desc' => $p->short_description,
@@ -117,6 +120,7 @@ class LayananController extends Controller
             $video = $request->hasFile('video_file') ? $request->file('video_file')->store('products/videos', 'public') : null;
             $product = Product::create([
                 'owner_id' => Auth::id(),
+                'creator_role_snapshot' => $request->user()->role,
                 'category_id' => $category->id,
                 'name' => $data['name'],
                 'slug' => Str::slug($data['name']).'-'.Str::lower(Str::random(6)),
@@ -127,10 +131,8 @@ class LayananController extends Controller
                 'final_price' => $data['price'],
                 'cost_price' => $data['cost_price'] ?? 0,
                 'stock' => $data['stock'] ?? null,
-                'is_active' => (bool) ($data['active'] ?? true),
-                'curation_status' => 'approved',
-                'approved_at' => now(),
-                'approved_by' => Auth::id(),
+                'is_active' => false,
+                'curation_status' => 'pending',
                 'thumbnail' => $photo,
                 'images' => $images,
                 'video_url' => $data['video_url'] ?? null,
@@ -158,6 +160,7 @@ class LayananController extends Controller
 
     public function edit(Product $product): Response
     {
+        abort_unless((new \App\Policies\ProductPolicy)->update(Auth::user(), $product), 403);
         $product->load('category.parent');
 
         return Inertia::render('Rtpu/Layanan/Form', [
@@ -214,7 +217,17 @@ class LayananController extends Controller
         }
 
         DB::transaction(function () use ($product, $data, $request) {
-            $isActivating = ! empty($data['active']) && ! $product->is_active;
+            $product = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+            abort_unless((new \App\Policies\ProductPolicy)->update($request->user(), $product), 403);
+            abort_if(! empty($data['active']) && $product->curation_status !== 'approved', 403, 'Produk harus disetujui sebelum diaktifkan.');
+            if (in_array($product->curation_status, ['approved', 'rejected'], true)) {
+                $product->is_active = false;
+                $product->approved_at = null;
+                $product->approved_by = null;
+                $product->rejection_reason = null;
+                $product->transitionTo('pending', $request->user());
+                $data['active'] = false;
+            }
             $metaFields = match ($product->layananTipe()) {
                 'jasa' => ['location', 'photo'],
                 'ruangan' => ['location', 'capacity', 'facilities', 'photo', 'satuan'],
@@ -257,15 +270,6 @@ class LayananController extends Controller
                 }
             }
 
-            // If this product was spawned from a Produk Unggulan and is now
-            // being activated, promote it from 'draft' to 'approved' so it appears
-            // in the public catalog.
-            if ($product->produk_unggulan_id && $isActivating) {
-                $updates['curation_status'] = 'approved';
-                $updates['approved_at'] = now();
-                $updates['approved_by'] = Auth::id();
-            }
-
             $product->update($updates);
 
             if ($request->has('opsi') || $request->boolean('opsi_present')) {
@@ -278,6 +282,7 @@ class LayananController extends Controller
 
     public function destroy(Product $product)
     {
+        abort_unless((new \App\Policies\ProductPolicy)->delete(Auth::user(), $product), 403);
         $product->delete();
 
         return redirect()->route('rtpu.layanan')->with('success', 'Layanan dihapus.');

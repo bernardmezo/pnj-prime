@@ -67,23 +67,7 @@ class VerifikasiController extends Controller
      */
     private function parseCustomerShipping(?string $catatan): ?array
     {
-        if (! $catatan) {
-            return null;
-        }
-        $result = [];
-        if (preg_match('/Kota:\s*(\d+)/i', $catatan, $m)) {
-            $result['city_id'] = $m[1];
-        }
-        if (preg_match('/Kurir:\s*([A-Za-z]+)/i', $catatan, $m)) {
-            $result['courier'] = strtolower(trim($m[1]));
-        }
-        if (preg_match('/Layanan:\s*([A-Za-z0-9<>\- ]+?)\s*\|/i', $catatan, $m)) {
-            $result['service'] = trim($m[1]);
-        }
-        if (preg_match('/Alamat:\s*(.+?)\s*\|\s*Kota:/i', $catatan, $m)) {
-            $result['address'] = trim($m[1]);
-        }
-        return $result ?: null;
+        return app(\App\Services\ShippingService::class)->customerSelection($catatan);
     }
 
     // ---- Verifikasi Pengajuan Layanan ----
@@ -377,7 +361,7 @@ class VerifikasiController extends Controller
         if ($proof->order?->pengajuan && ($proof->order->pengajuan->isPreorder() || in_array($proof->order->pengajuan->tipe, ['ruangan', 'alat', 'jasa'], true))) {
             app(ManualPreorderPayment::class)->verify($proof, Auth::user(), $request->catatan);
 
-            return redirect()->route('rtpu.verify.bayar')->with('success', 'Bukti transfer BLU ditolak. Customer dapat mengunggah ulang.');
+            return redirect()->route('rtpu.verify.bayar')->with('success', 'Bukti transfer ditolak. Customer harus membuat pesanan baru.');
         }
 
         DB::transaction(function () use ($proof, $request) {
@@ -403,15 +387,15 @@ class VerifikasiController extends Controller
                 'verified_by' => Auth::id(),
                 'verified_at' => now(),
             ]);
-            $proof->order->update(['status' => 'menunggu_pembayaran']);
             if ($pengajuan) {
-                $pengajuan->catatan_peninjau = $request->catatan;
-                $pengajuan->setStatus('Menunggu Pembayaran', $request->catatan, Auth::user()->name);
-                $pengajuan->save();
+                app(\App\Services\PengajuanWorkflow::class)->transition($pengajuan, 'Dibatalkan', $request->catatan, Auth::user()->name);
+                $pengajuan->invoices()->whereIn('status', ['draft', 'issued'])->update(['status' => 'cancelled']);
+            } else {
+                $proof->order->update(['status' => 'dibatalkan']);
             }
         });
 
-        return redirect()->route('rtpu.verify.bayar')->with('success', 'Bukti ditolak, pemohon diminta mengunggah ulang.');
+        return redirect()->route('rtpu.verify.bayar')->with('success', 'Bukti ditolak. Customer harus membuat pesanan baru.');
     }
 
     private function orderNumber(Pengajuan $pengajuan): string

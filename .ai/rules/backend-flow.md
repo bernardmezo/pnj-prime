@@ -28,11 +28,10 @@ produk unggulan dan mengurus pesanan produk unit sendiri.
 - Opsi kurir dan ongkir hanya untuk Produk + Beli
 
 ## Status katalog
-Pending -> Menunggu Persetujuan Pimpinan | Ditolak
-Menunggu Persetujuan Pimpinan -> Disetujui | Ditolak
-Ditolak -> diperbaiki -> Pending
-Item buatan Admin RTPU langsung Disetujui.
-Perubahan harga, tarif, atau deskripsi pada item Disetujui memicu verifikasi ulang.
+- Item buatan Admin Pengelola (termasuk `admin_p3m` dan `admin_jurusan` legacy) ditinjau Admin RTPU; item buatan Admin RTPU ditinjau Pimpinan RTPU.
+- Perutean menggunakan snapshot peran pembuat, bukan peran pemilik saat ini; snapshot kosong atau tidak dikenal ditolak sampai direkonsiliasi.
+- Pending -> Disetujui | Ditolak; Ditolak -> diperbaiki -> Pending.
+- Perubahan item Disetujui menonaktifkan item dan mengembalikannya ke Pending untuk persetujuan ulang. Riwayat transaksi dan snapshot pesanan tetap dipertahankan.
 
 ## Status akun Admin Pengelola
 Menunggu Verifikasi -> Aktif | Ditolak (diputuskan Pimpinan RTPU)
@@ -126,7 +125,7 @@ Pelacakan resi dilakukan manual oleh Customer di situs kurir.
 
 ## Daftar fitur yang harus ada
 Login, registrasi, katalog (lihat dan kelola, dengan kategori/skema/ketersediaan),
-verifikasi katalog 2 tahap, pengajuan Jalur A/B/C, verifikasi pengajuan dan data
+verifikasi katalog sesuai peran pembuat, pengajuan Jalur A/B/C, verifikasi pengajuan dan data
 pembeli/penyewa, invoice + pajak, pembayaran transfer, pembayaran gateway,
 verifikasi pembayaran, pilihan ambil/kurir + ongkir, pemenuhan pesanan
 (siap diambil, kirim + resi), sewa (jadwal, bentrok, dipinjam, dikembalikan),

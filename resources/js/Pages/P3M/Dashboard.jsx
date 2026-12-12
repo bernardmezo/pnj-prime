@@ -1,13 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
-import PengajuanProdukModal from '@/Components/PengajuanProdukModal';
 import { PageHeader, Panel, StatRow, StatusDot, EmptyState, ActivityList } from '@/Components/Dashboard/SharedDashboard';
 import { href as navHref } from '@/lib/nav';
 
 export default function P3mDashboard({ auth, stats = {}, daftar = [], recentActivities = [] }) {
     const role = auth?.user?.role;
-    const [modalOpen, setModalOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
     const filteredDaftar = useMemo(() => {
@@ -49,13 +47,12 @@ export default function P3mDashboard({ auth, stats = {}, daftar = [], recentActi
 
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between [&>div:first-child]:mb-0 [&>div:first-child]:w-full [&>div:first-child]:min-w-0 [&>div:first-child]:flex-1">
                 <PageHeader title="Dashboard" />
-                <button
-                    type="button"
-                    onClick={() => setModalOpen(true)}
+                <Link
+                    href={route('pengelola.produk.create')}
                     className="inline-flex items-center justify-center rounded-full bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-[var(--color-bg)] transition hover:bg-[var(--color-accent-hover)] self-start sm:self-auto"
                 >
-                    + Ajukan Produk Unggulan
-                </button>
+                    + Ajukan Produk Katalog
+                </Link>
             </div>
 
             {/* StatRow */}
@@ -152,7 +149,6 @@ export default function P3mDashboard({ auth, stats = {}, daftar = [], recentActi
                 />
             )}
 
-            <PengajuanProdukModal open={modalOpen} onClose={() => setModalOpen(false)} />
         </DashboardLayout>
     );
 }

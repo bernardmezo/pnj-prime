@@ -23,6 +23,7 @@ class WibBookingDateTest extends TestCase
         $this->seed(\Database\Seeders\TaxRateSeeder::class);
         User::flushPermissionCache();
         $customer = User::factory()->customer()->create();
+        $customer->tenantProfile()->create(['company_name' => 'Perusahaan Uji']);
         $category = ProductCategory::firstOrCreate(['slug' => 'jasa-layanan'], ['name' => 'Jasa', 'is_active' => true]);
         $product = Product::create([
             'owner_id' => $customer->id, 'category_id' => $category->id,

@@ -9,15 +9,15 @@ use App\Http\Resources\Api\V1\PengajuanResource;
 use App\Models\Pengajuan;
 use App\Models\Product;
 use App\Services\PricingService;
-use App\Services\TaxService;
 use App\Services\RoomBookingService;
 use App\Services\ServiceAvailability;
-use Illuminate\Support\Carbon;
-use Illuminate\Validation\ValidationException;
+use App\Services\TaxService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class PengajuanController extends Controller
@@ -99,8 +99,10 @@ class PengajuanController extends Controller
             ServiceAvailability::assertServiceDateAvailable($product, Carbon::parse($validated['tanggal']));
         }
         if ($rental) {
-            $start = Carbon::parse($validated['rental_start']);
-            $end = Carbon::parse($validated['rental_end']);
+            $start = Carbon::parse($validated['rental_start'], 'Asia/Jakarta')->setTimezone('Asia/Jakarta');
+            $end = Carbon::parse($validated['rental_end'], 'Asia/Jakarta')->setTimezone('Asia/Jakarta');
+            $validated['rental_start'] = $start->format('Y-m-d H:i:s');
+            $validated['rental_end'] = $end->format('Y-m-d H:i:s');
             ServiceAvailability::assertAvailable($product, $start, $end);
             if ($product->layananSatuan() === 'per_jam') {
                 if (! $start->isSameDay($end) || $start->diffInMinutes($end) % 60 !== 0) {
@@ -141,7 +143,7 @@ class PengajuanController extends Controller
                 $this->pricing->snapshot($pengajuan, $quote);
             }
             if ($pengajuan->isRental()) {
-                app(RoomBookingService::class)->reserve($pengajuan->product_id, $pengajuan->id, $pengajuan->rental_start, $pengajuan->rental_end);
+                app(RoomBookingService::class)->reserve($pengajuan->product_id, $pengajuan->id, $pengajuan->rental_start->format('Y-m-d H:i:s'), $pengajuan->rental_end->format('Y-m-d H:i:s'));
             }
 
             return $pengajuan;

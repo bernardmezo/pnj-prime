@@ -16,6 +16,7 @@ class NotificationBellTest extends TestCase
     public function test_user_can_fetch_unread_notifications(): void
     {
         $user = User::factory()->create();
+        $user->tenantProfile()->create(['company_name' => 'Perusahaan Uji']);
         $p = Pengajuan::create([
             'code' => 'TEST-001',
             'buyer_id' => $user->id,
@@ -37,6 +38,7 @@ class NotificationBellTest extends TestCase
     public function test_user_can_mark_notification_as_read(): void
     {
         $user = User::factory()->create();
+        $user->tenantProfile()->create(['company_name' => 'Perusahaan Uji']);
         $p = Pengajuan::create([
             'code' => 'TEST-001',
             'buyer_id' => $user->id,
@@ -58,6 +60,7 @@ class NotificationBellTest extends TestCase
     public function test_user_can_mark_all_as_read(): void
     {
         $user = User::factory()->create();
+        $user->tenantProfile()->create(['company_name' => 'Perusahaan Uji']);
         $p1 = Pengajuan::create([
             'code' => 'TEST-001',
             'buyer_id' => $user->id,

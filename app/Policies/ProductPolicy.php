@@ -24,7 +24,7 @@ class ProductPolicy
     public function viewAny(User $user): bool
     {
         // All roles can view products list (with their own filters)
-        return in_array($user->role, ['admin_pengelola', 'admin_jurusan', 'admin_rtpu', 'pimpinan_rtpu', 'super_admin'], true);
+        return in_array($user->role, ['admin_pengelola', 'admin_p3m', 'admin_jurusan', 'admin_rtpu', 'pimpinan_rtpu', 'super_admin'], true);
     }
 
     /**
@@ -34,7 +34,7 @@ class ProductPolicy
     public function view(User $user, Product $product): bool
     {
         // Admin Pengelola: only own products
-        if (in_array($user->role, ['admin_pengelola', 'admin_jurusan'], true)) {
+        if (in_array($user->role, ['admin_pengelola', 'admin_p3m', 'admin_jurusan'], true)) {
             return $product->owner_id === $user->id;
         }
 
@@ -51,7 +51,7 @@ class ProductPolicy
      */
     public function create(User $user): bool
     {
-        return in_array($user->role, ['admin_pengelola', 'admin_jurusan'], true) && $user->canDo('katalog', 'Tambah');
+        return in_array($user->role, ['admin_pengelola', 'admin_p3m', 'admin_jurusan'], true) && $user->canDo('katalog', 'Tambah');
     }
 
     /**
@@ -60,15 +60,22 @@ class ProductPolicy
      */
     public function update(User $user, Product $product): bool
     {
-        if (in_array($user->role, ['admin_pengelola', 'admin_jurusan'], true)) {
+        if (in_array($user->role, ['admin_pengelola', 'admin_p3m', 'admin_jurusan'], true)) {
             return $product->owner_id === $user->id 
-                && ($product->isEditableByPengelola() || $product->curation_status === 'approved') 
+                && $product->isEditableByPengelola()
                 && $user->canDo('katalog', 'Ubah');
         }
 
         // Admin RTPU can update for verification purposes (set price, status)
         if ($user->role === 'admin_rtpu') {
-            return $user->canDo('katalog', 'Ubah');
+            if ($product->curation_status === 'rejected') {
+                return $product->creator_role_snapshot === 'admin_rtpu'
+                    && $product->owner_id === $user->id
+                    && $user->canDo('katalog', 'Ubah');
+            }
+
+            return ! in_array($product->curation_status, ['pending', 'verified'], true)
+                && $user->canDo('katalog', 'Ubah');
         }
 
         return false;
@@ -80,7 +87,7 @@ class ProductPolicy
      */
     public function delete(User $user, Product $product): bool
     {
-        if (in_array($user->role, ['admin_pengelola', 'admin_jurusan'], true)) {
+        if (in_array($user->role, ['admin_pengelola', 'admin_p3m', 'admin_jurusan'], true)) {
             return $product->owner_id === $user->id 
                 && in_array($product->curation_status, ['draft', 'rejected'], true)
                 && $user->canDo('katalog', 'Hapus');
@@ -118,7 +125,7 @@ class ProductPolicy
      */
     public function submit(User $user, Product $product): bool
     {
-        return in_array($user->role, ['admin_pengelola', 'admin_jurusan'], true)
+        return in_array($user->role, ['admin_pengelola', 'admin_p3m', 'admin_jurusan'], true)
             && $product->owner_id === $user->id
             && $product->isDraft();
     }
@@ -128,9 +135,8 @@ class ProductPolicy
      */
     public function verify(User $user, Product $product): bool
     {
-        return $user->role === 'admin_rtpu' 
-            && $user->canDo('verifikasi', 'Verifikasi')
-            && in_array($product->curation_status, ['pending', 'counter_offer'], true);
+        return $user->role === 'admin_rtpu'
+            && $this->approve($user, $product);
     }
 
     /**
@@ -138,8 +144,18 @@ class ProductPolicy
      */
     public function approve(User $user, Product $product): bool
     {
-        return $user->role === 'pimpinan_rtpu' 
-            && $user->canDo('verifikasi', 'Verifikasi')
-            && $product->curation_status === 'verified';
+        $creatorRole = $product->creator_role_snapshot;
+        $isReviewer = match ($user->role) {
+            'admin_rtpu' => in_array($creatorRole, ['admin_pengelola', 'admin_p3m', 'admin_jurusan'], true),
+            'pimpinan_rtpu' => $creatorRole === 'admin_rtpu',
+            default => false,
+        };
+
+        $permission = $user->role === 'pimpinan_rtpu' ? 'produk-unggulan' : 'verifikasi';
+
+        return $isReviewer && $product->owner_id !== null && $user->id !== null
+            && (string) $product->owner_id !== (string) $user->id
+            && $user->canDo($permission, 'Verifikasi')
+            && in_array($product->curation_status, ['pending', 'verified'], true);
     }
 }

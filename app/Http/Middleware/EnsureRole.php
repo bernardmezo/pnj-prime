@@ -40,9 +40,9 @@ class EnsureRole
                 'user_id' => auth()->id(),
                 'action' => 'access_denied',
                 'entity_type' => 'Route',
-                'entity_id' => $request->route()->getName() ?? 'unknown',
+                'entity_id' => null,
                 'old_values' => [],
-                'new_values' => [],
+                'new_values' => ['route' => $request->route()?->getName() ?? 'unknown'],
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);

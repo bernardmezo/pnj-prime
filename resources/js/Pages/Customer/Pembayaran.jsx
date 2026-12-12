@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, FileText } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock3, FileText, Landmark, UploadCloud } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { href as navHref } from '@/lib/nav';
@@ -198,24 +198,29 @@ export default function Pembayaran({
     if (isManual && p) {
         const invoice = manualInvoice;
         const bank = invoice?.bank_snapshot;
+        const dueDate = invoice?.due_at ? new Date(invoice.due_at) : null;
+        const dueLabel = dueDate && !Number.isNaN(dueDate.getTime())
+            ? `Jatuh tempo: ${dueDate.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB.`
+            : 'Jatuh tempo tidak tersedia. Hubungi Admin RTPU.';
+        const chargeType = isRental ? 'sewa' : p.type === 'jasa' ? 'jasa' : 'barang';
         return <PublicLayout auth={auth}><Head title={`Invoice BLU ${p.code}`} />
-            <main className="mx-auto max-w-2xl space-y-5 px-4 py-10">
-                <Link href={route('customer.pengajuan.show', p.id)} className="text-sm underline">Kembali ke pengajuan</Link>
-                <h1 className="font-display text-3xl font-bold">{isRental ? 'Pembayaran sewa · BLU' : p.type === 'jasa' ? 'Pembayaran jasa · BLU' : 'Pembayaran pre-order · BLU'}</h1>
-                {!invoice || !bank ? <p>Invoice resmi belum diterbitkan. Hubungi Admin RTPU.</p> : <section className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-                    <p>{invoice.invoice_number} · {p.status}</p>
-                    <dl className="space-y-2 text-sm">{[['Subtotal barang', invoice.subtotal], [`Pajak barang (${invoice.tax_rate_snapshot}%)`, invoice.tax_amount], ['Ongkir (bebas pajak)', invoice.shipping_amount], ['Nominal unik tambahan (bebas pajak)', invoice.unique_amount], ['Total transfer tepat', invoice.total]].map(([label, amount]) => <div key={label} className="flex justify-between gap-4"><dt>{label}</dt><dd className="font-semibold">{fmt(amount)}</dd></div>)}</dl>
-                    <p className="font-display text-3xl font-bold text-[var(--color-accent)]">{fmt(invoice.total)}</p>
-                    <p>Bank: <strong>{bank.name}</strong><br />Nomor rekening: <strong>{bank.account}</strong><br />Atas nama: <strong>{bank.holder}</strong></p>
-                    <p className="whitespace-pre-wrap text-sm">{bank.instructions}</p>
-                    <p className="text-sm">Jatuh tempo: {new Date(invoice.due_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB. Transfer tepat termasuk nominal unik, lalu unggah bukti. Pembayaran hanya dinyatakan Lunas setelah diverifikasi RTPU.</p>
-                    <a className="text-sm underline" href={route('customer.pengajuan.invoice', p.id)} target="_blank" rel="noreferrer">Lihat / cetak invoice resmi</a>
-                    {p.status === 'Menunggu Pembayaran' && invoice.status === 'issued' ? <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); proof.post(route('customer.pengajuan.proof', p.id), { forceFormData: true }); }}>
-                        <label className="block text-sm">Bukti transfer ke rekening di atas (JPG, PNG, PDF; maksimal 5 MB)<input required type="file" accept="image/jpeg,image/png,application/pdf" className="mt-2 block w-full" onChange={(event) => proof.setData('bukti', event.target.files[0])} /></label>
-                        {Object.values(proof.errors).map((error) => <p role="alert" key={error} className="text-sm text-red-700">{error}</p>)}
-                        <button disabled={proof.processing} className="rounded-full bg-[var(--color-accent)] px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">{isRental ? 'Kirim bukti transfer sewa' : 'Kirim bukti transfer BLU'}</button>
-                    </form> : <p className="font-semibold">{p.status === 'Menunggu Verifikasi Pembayaran' ? 'Bukti diterima, menunggu verifikasi RTPU.' : p.status}</p>}
-                </section>}
+            <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+                <Link href={route('customer.pengajuan.show', p.id)} className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-accent"><ArrowLeft className="h-4 w-4" />Kembali ke pengajuan</Link>
+                <div className="mt-5"><h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">{isRental ? 'Pembayaran sewa · BLU' : p.type === 'jasa' ? 'Pembayaran jasa · BLU' : 'Pembayaran pre-order · BLU'}</h1><p className="mt-2 text-sm text-muted">Periksa tagihan dan rekening tujuan sebelum mengirim bukti transfer.</p></div>
+                {!invoice || !bank ? <div className="mt-6 rounded-2xl border border-border bg-surface p-6 text-sm text-muted">Invoice resmi belum diterbitkan. Hubungi Admin RTPU.</div> : <div className="mt-7 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
+                    <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-card" aria-labelledby="rincian-tagihan">
+                        <div className="border-b border-border p-5 sm:p-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="rincian-tagihan" className="font-display text-lg font-bold text-ink">Rincian tagihan</h2><p className="mt-1 text-sm text-muted">{invoice.invoice_number}</p></div><span className="rounded-md bg-accent-tint px-3 py-1.5 text-xs font-semibold text-accent">{p.status}</span></div></div>
+                        <dl className="space-y-4 p-5 text-sm sm:p-6">{[[`Subtotal ${chargeType}`, invoice.subtotal], [`Pajak ${chargeType} (${invoice.tax_rate_snapshot}%)`, invoice.tax_amount], ['Ongkos kirim (bebas pajak)', invoice.shipping_amount], ['Nominal unik tambahan (bebas pajak)', invoice.unique_amount]].map(([label, amount]) => <div key={label} className="flex justify-between gap-4"><dt className="text-muted">{label}</dt><dd className="text-right font-semibold tabular-nums text-ink">{fmt(amount)}</dd></div>)}</dl>
+                        <div className="border-t border-border bg-accent-tint p-5 sm:p-6"><p className="text-sm font-medium text-accent">Total transfer tepat</p><p className="mt-1 font-display text-3xl font-bold tabular-nums text-deep sm:text-4xl">{fmt(invoice.total)}</p><p className="mt-2 text-xs leading-relaxed text-muted">Transfer sesuai nominal di atas, termasuk nominal unik.</p></div>
+                    </section>
+                    <div className="space-y-5"><section className="rounded-2xl border border-border bg-white p-5 shadow-card sm:p-6" aria-labelledby="rekening-tujuan"><div className="flex items-center gap-3"><span className="rounded-xl bg-accent-tint p-2.5 text-accent"><Landmark className="h-5 w-5" aria-hidden="true" /></span><div><h2 id="rekening-tujuan" className="font-display text-base font-bold text-ink">Rekening tujuan</h2><p className="text-xs text-muted">Transfer ke rekening resmi berikut</p></div></div><dl className="mt-5 space-y-3 text-sm"><div className="flex justify-between gap-4"><dt className="text-muted">Bank</dt><dd className="text-right font-semibold text-ink">{bank.name}</dd></div><div className="flex justify-between gap-4"><dt className="text-muted">Nomor rekening</dt><dd className="break-all text-right font-semibold tabular-nums text-ink">{bank.account}</dd></div><div className="flex justify-between gap-4"><dt className="text-muted">Atas nama</dt><dd className="text-right font-semibold text-ink">{bank.holder}</dd></div></dl>{bank.instructions && <p className="mt-4 whitespace-pre-wrap border-t border-border pt-4 text-sm leading-relaxed text-muted">{bank.instructions}</p>}<div className="mt-5 flex items-start gap-2 rounded-xl bg-surface p-3 text-sm text-ink"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" /><span>{dueLabel}</span></div><a className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-accent underline underline-offset-4" href={route('customer.pengajuan.invoice', p.id)} target="_blank" rel="noreferrer"><FileText className="h-4 w-4" />Lihat / cetak invoice resmi</a></section>
+                    <section className="rounded-2xl border border-border bg-white p-5 shadow-card sm:p-6" aria-labelledby="bukti-transfer"><h2 id="bukti-transfer" className="font-display text-base font-bold text-ink">Bukti transfer</h2><p className="mt-1 text-sm leading-relaxed text-muted">Pembayaran dinyatakan lunas setelah bukti diverifikasi Admin RTPU.</p>
+                    {p.status === 'Menunggu Pembayaran' && invoice.status === 'issued' ? <form className="mt-4 space-y-3" onSubmit={(event) => { event.preventDefault(); proof.post(route('customer.pengajuan.proof', p.id), { forceFormData: true }); }}>
+                        <label htmlFor="bukti-transfer-file" className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border bg-surface p-4 text-sm text-ink hover:border-accent"><UploadCloud className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" /><span className="min-w-0"><span className="block font-semibold">Pilih bukti transfer</span><span className="block break-all text-xs text-muted">{proof.data.bukti?.name || 'JPG, PNG, atau PDF · maksimal 5 MB'}</span></span></label><input id="bukti-transfer-file" required type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" onChange={(event) => proof.setData('bukti', event.target.files[0])} />
+                        {Object.values(proof.errors).map((error) => <p role="alert" key={error} className="text-sm text-danger">{error}</p>)}
+                        <button disabled={proof.processing} className="w-full rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40">{proof.processing ? 'Mengirim...' : isRental ? 'Kirim bukti transfer sewa' : 'Kirim bukti transfer BLU'}</button>
+                    </form> : <p className="mt-4 rounded-xl bg-accent-tint p-3 text-sm font-semibold text-accent">{p.status === 'Menunggu Verifikasi Pembayaran' ? 'Bukti diterima, menunggu verifikasi RTPU.' : p.status}</p>}</section></div>
+                </div>}
             </main>
         </PublicLayout>;
     }

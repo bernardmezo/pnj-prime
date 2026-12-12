@@ -19,7 +19,8 @@ class DashboardController extends Controller
     {
         $allPengajuan = Pengajuan::with(['product', 'buyer'])->get();
 
-        $pendingProductsCount = Product::whereIn('curation_status', ['pending', 'verified'])->count();
+        $pendingProductsCount = Product::whereIn('curation_status', ['pending', 'verified'])
+            ->whereIn('creator_role_snapshot', ['admin_pengelola', 'admin_p3m', 'admin_jurusan'])->count();
         $menungguVerifikasi = $allPengajuan->whereIn('status', ['Diajukan', 'Menunggu Invoice'])->count();
         $verificationQueues = collect([
             ['key' => 'akun', 'label' => 'Verifikasi akun', 'count' => User::whereIn('role', ['admin_pengelola', 'admin_jurusan', 'admin_p3m'])->where('account_status', 'pending')->count(), 'route' => 'rtpu.verify.akun'],

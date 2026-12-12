@@ -7,7 +7,7 @@ const { patch } = vi.hoisted(() => ({ patch: vi.fn() }));
 vi.mock('@inertiajs/react', () => ({ Head: () => null, router: { patch } }));
 vi.mock('@/Layouts/DashboardLayout', () => ({ default: ({ children }) => <>{children}</> }));
 
-const product = { id: 7, name: 'Produk uji', status: 'submitted', documents: [] };
+const product = { id: 'prod-7', name: 'Produk uji', status: 'pending', documents: [], product_detail: {} };
 
 beforeEach(() => {
     patch.mockReset();
@@ -24,8 +24,8 @@ function reject() {
 }
 
 describe.each([
-    ['approve', approve, 'rtpu.verify.produk.verify/7', {}],
-    ['reject', reject, 'rtpu.verify.produk.reject/7', { catatan: 'Perlu perbaikan' }],
+    ['approve', approve, 'rtpu.verify.produk.verify/prod-7', {}],
+    ['reject', reject, 'rtpu.verify.produk.reject/prod-7', { catatan: 'Perlu perbaikan' }],
 ])('verifikasi produk: %s', (_action, submit, url, data) => {
     it.each(['success', 'error'])('mengembalikan aksi setelah %s dan finish', (outcome) => {
         render(<VerifikasiProduk products={[product]} />);

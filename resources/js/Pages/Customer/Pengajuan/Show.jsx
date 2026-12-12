@@ -302,6 +302,12 @@ export default function PengajuanShow({ auth, item }) {
                         </ol>
                     </div>
 
+                    {p.payment_proof_rejected && (
+                        <div role="alert" className="rounded-xl border border-red-200 bg-red-50/60 p-3.5 text-sm text-red-900">
+                            Bukti pembayaran ditolak dan pesanan ini dibatalkan. Untuk melanjutkan, silakan buat pesanan baru; bukti tidak dapat diunggah ulang pada pesanan ini.
+                        </div>
+                    )}
+
                     {/* RTPU Note banner if rejected or special note outside history */}
                     {p.note && ['Ditolak', 'Dibatalkan'].includes(p.status) && (
                         <div className="rounded-xl border border-red-200 bg-red-50/60 p-3.5 text-xs text-red-900">

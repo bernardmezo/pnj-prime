@@ -40,6 +40,8 @@ class InvoiceWorkflowTest extends TestCase
 
         $this->customer = User::factory()->create(['role' => 'customer']);
         $this->otherCustomer = User::factory()->create(['role' => 'customer']);
+        $this->customer->tenantProfile()->create(['company_name' => 'Perusahaan Uji']);
+        $this->otherCustomer->tenantProfile()->create(['company_name' => 'Perusahaan Lain']);
         $this->adminRtpu = User::factory()->create(['role' => 'admin_rtpu']);
         $this->bank = MetodePembayaran::create(['nama' => 'Test BLU', 'tipe' => 'BLU', 'rekening' => 'TEST', 'holder' => 'TEST', 'aktif' => true]);
 

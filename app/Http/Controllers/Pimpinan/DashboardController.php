@@ -29,6 +29,7 @@ class DashboardController extends Controller
 
         $antrean = Product::with('category', 'owner:id,name,phone,nip,jurusan,institution,unit_name')
             ->whereIn('curation_status', ['pending', 'verified'])
+            ->where('creator_role_snapshot', 'admin_rtpu')
             ->latest()
             ->limit(10)
             ->get()

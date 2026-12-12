@@ -1,16 +1,11 @@
 import { Head } from '@inertiajs/react';
-import { useState } from 'react';
-import { FilePlus2 } from 'lucide-react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
-import PengajuanProdukModal from '@/Components/PengajuanProdukModal';
 import { EmptyState, FadeIn, PageHeader, PrimaryButton, StatusBadge, Table, Td } from '@/Components/ui';
 import { href as navHref } from '@/lib/nav';
-import { canBatalProduk, canUbahProduk } from '@/lib/statuses';
 
 export default function ProdukIndex({ auth, daftar = [] }) {
     const role = auth?.user?.role;
     const rows = daftar;
-    const [modalOpen, setModalOpen] = useState(false);
 
     return (
         <DashboardLayout title="Pemantauan Produk Unggulan" breadcrumb="Admin P3M / Pemantauan" activeKey="pantau">
@@ -19,24 +14,12 @@ export default function ProdukIndex({ auth, daftar = [] }) {
                 <PageHeader
                     eyebrow="Admin P3M"
                     title="Pemantauan Produk Unggulan"
-                    desc="Pengajuan produk unggulan Anda yang masih berjalan."
-                    actions={
-                        <PrimaryButton onClick={() => setModalOpen(true)}>
-                            <FilePlus2 className="h-4 w-4" />
-                            Ajukan Produk Unggulan
-                        </PrimaryButton>
-                    }
+                    desc="Arsip pengajuan lama Anda. Pengajuan baru dilakukan melalui Kelola Produk."
                 />
                 {rows.length === 0 ? (
                     <EmptyState
                         title="Tidak ada pengajuan berjalan"
-                        desc="Ajukan produk unggulan pertama Anda."
-                        action={
-                            <PrimaryButton onClick={() => setModalOpen(true)}>
-                                <FilePlus2 className="h-4 w-4" />
-                                Ajukan Produk Unggulan
-                            </PrimaryButton>
-                        }
+                        desc="Tidak ada arsip pengajuan berjalan."
                     />
                 ) : (
                     <Table columns={['Kode', 'Nama Produk', 'Kategori', 'Tanggal', 'Status', '']}>
@@ -53,16 +36,6 @@ export default function ProdukIndex({ auth, daftar = [] }) {
                                             <a href={navHref('p3m.produk.show', { id: p.id }, role)} className="text-sm font-medium" style={{ color: 'var(--color-accent-hover)' }}>
                                                 Detail
                                             </a>
-                                            {canUbahProduk(p.status) && (
-                                                <a href={navHref('p3m.produk.edit', { id: p.id }, role)} className="text-sm font-medium" style={{ color: 'var(--color-accent-hover)' }}>
-                                                    Ubah
-                                                </a>
-                                            )}
-                                            {canBatalProduk(p.status) && (
-                                                <a href={navHref('p3m.produk.show', { id: p.id }, role)} className="text-sm font-medium" style={{ color: 'var(--color-danger)' }}>
-                                                    Batalkan
-                                                </a>
-                                            )}
                                         </span>
                                     </Td>
                                 </tr>
@@ -70,7 +43,6 @@ export default function ProdukIndex({ auth, daftar = [] }) {
                         </tbody>
                     </Table>
                 )}
-                <PengajuanProdukModal open={modalOpen} onClose={() => setModalOpen(false)} />
             </FadeIn>
         </DashboardLayout>
     );

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\ProductResource;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,7 +33,15 @@ class CatalogController extends Controller
         }
 
         if ($request->filled('tipe')) {
-            $query->where('tipe', $request->query('tipe'));
+            $categoryIds = ProductCategory::with('parent')->get()
+                ->filter(function ($category) use ($request) {
+                    $product = new Product;
+                    $product->setRelation('category', $category);
+
+                    return $product->layananTipe() === $request->query('tipe');
+                })->modelKeys();
+
+            $query->whereIn('category_id', $categoryIds);
         }
 
         if ($request->filled('search')) {

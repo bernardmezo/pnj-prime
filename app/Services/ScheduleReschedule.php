@@ -3,7 +3,8 @@
 namespace App\Services;
 
 use App\Models\Pengajuan;
-use App\Notifications\ScheduleRescheduleRequired;
+use App\Models\Product;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -11,8 +12,8 @@ class ScheduleReschedule
 {
     public function customerReschedule(Pengajuan $pengajuan, string $start, string $end): void
     {
-        $startAt = \Illuminate\Support\Carbon::parse($start);
-        $endAt = \Illuminate\Support\Carbon::parse($end);
+        $startAt = Carbon::parse($start, 'Asia/Jakarta')->setTimezone('Asia/Jakarta');
+        $endAt = Carbon::parse($end, 'Asia/Jakarta')->setTimezone('Asia/Jakarta');
 
         DB::transaction(function () use ($pengajuan, $startAt, $endAt) {
             $locked = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
@@ -21,7 +22,7 @@ class ScheduleReschedule
             if (! $locked->reschedule_required) {
                 throw ValidationException::withMessages(['jadwal' => 'Jadwal sudah diperbarui. Muat ulang halaman.']);
             }
-            $product = \App\Models\Product::whereKey($locked->product_id)->lockForUpdate()->firstOrFail();
+            $product = Product::whereKey($locked->product_id)->lockForUpdate()->firstOrFail();
             ServiceAvailability::assertAvailable($product, $startAt, $endAt, $locked->id);
 
             app(RoomBookingService::class)->releaseForPengajuan($locked->id);
@@ -32,7 +33,7 @@ class ScheduleReschedule
             if ($locked->isRental()) {
                 $locked->rental_start = $startAt;
                 $locked->rental_end = $endAt;
-                app(RoomBookingService::class)->reserve($locked->product_id, $locked->id, $startAt, $endAt);
+                app(RoomBookingService::class)->reserve($locked->product_id, $locked->id, $startAt->format('Y-m-d H:i:s'), $endAt->format('Y-m-d H:i:s'));
             } else {
                 $locked->jadwal_mulai = $startAt;
                 $locked->jadwal_selesai = $endAt;

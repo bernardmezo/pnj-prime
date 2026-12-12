@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+<title id="title">Ilustrasi jasa</title><desc id="desc">Ilustrasi kolaborasi dan konsultasi profesional di depan laptop.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#eff7f7"/><stop offset="1" stop-color="#d9ecea"/></linearGradient></defs><rect width="800" height="500" fill="url(#bg)"/><circle cx="655" cy="102" r="110" fill="#fff" opacity=".4"/><circle cx="130" cy="365" r="92" fill="#c0dfd9" opacity=".55"/><ellipse cx="400" cy="413" rx="275" ry="24" fill="#153b4d" opacity=".12"/>
+<rect x="300" y="78" width="200" height="122" rx="16" fill="#fff" opacity=".75"/><path d="M327 170l36-34 30 17 55-47" fill="none" stroke="#51a99c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="448" cy="106" r="7" fill="#dfa950"/>
+<path d="M140 376q4-104 89-110h24q85 6 89 110" fill="#277e7c"/><circle cx="241" cy="214" r="51" fill="#d8a17e"/><path d="M192 210q-4-67 50-67 54 0 51 67-23-5-44-25-19 20-57 25" fill="#193f53"/><path d="M221 268l20 27 20-27" fill="#f7e6d5"/>
+<path d="M459 376q4-104 89-110h24q85 6 89 110" fill="#d5a75f"/><circle cx="560" cy="214" r="51" fill="#bd805f"/><path d="M510 209q0-63 50-63 51 0 51 63-25-4-44-22-20 19-57 22" fill="#193f53"/><path d="M540 268l20 27 20-27" fill="#f7e6d5"/>
+<rect x="184" y="375" width="432" height="20" rx="10" fill="#193f53"/><path d="M311 285h178l-15 90H326z" fill="#29596a"/><circle cx="400" cy="330" r="10" fill="#81c6b7"/><rect x="309" y="371" width="182" height="7" rx="3.5" fill="#102e3f"/>
+<path d="M154 124h39m-20-20v40M620 203h29m-14-14v28" stroke="#d4a751" stroke-width="5" stroke-linecap="round"/>
+</svg>

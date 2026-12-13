@@ -9,6 +9,7 @@ use App\Models\Permission;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProdukUnggulan;
+use App\Models\TenantProfile;
 use App\Models\User;
 use App\Services\SettingService;
 use Database\Seeders\ProductCategorySeeder;
@@ -36,6 +37,7 @@ class AccessMatrixTest extends TestCase
         ] as $role => $email) {
             $this->users[$role] = User::factory()->create(['email' => $email, 'role' => $role]);
         }
+        TenantProfile::create(['user_id' => $this->users['customer']->id, 'company_name' => 'PT Uji']);
     }
 
     private function product(): Product

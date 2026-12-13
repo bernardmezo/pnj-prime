@@ -2,15 +2,24 @@
 
 namespace Tests\Feature;
 
+use App\Models\MetodePembayaran;
 use App\Models\Order;
 use App\Models\Pengajuan;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\RoomBooking;
 use App\Models\Setting;
+use App\Models\TenantProfile;
 use App\Models\User;
-use Illuminate\Http\UploadedFile;
+use App\Services\PengajuanWorkflow;
+use Carbon\Carbon;
+use Database\Seeders\ProductCategorySeeder;
+use Database\Seeders\SettingSeeder;
+use Database\Seeders\TaxRateSeeder;
+use Database\Seeders\UsecaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SewaDanTestLabTest extends TestCase
@@ -28,15 +37,16 @@ class SewaDanTestLabTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->travelTo(\Carbon\Carbon::parse('2026-11-23 09:00:00'));
+        $this->travelTo(Carbon::parse('2026-11-23 09:00:00'));
         $this->withoutVite();
-        $this->seed(\Database\Seeders\UsecaseSeeder::class);
-        $this->seed(\Database\Seeders\ProductCategorySeeder::class);
-        $this->seed(\Database\Seeders\SettingSeeder::class);
-        $this->seed(\Database\Seeders\TaxRateSeeder::class);
+        $this->seed(UsecaseSeeder::class);
+        $this->seed(ProductCategorySeeder::class);
+        $this->seed(SettingSeeder::class);
+        $this->seed(TaxRateSeeder::class);
         User::flushPermissionCache();
 
         $this->customer = User::factory()->customer()->create();
+        TenantProfile::create(['user_id' => $this->customer->id, 'company_name' => 'PT Uji']);
         $this->rtpu = User::factory()->create(['role' => 'admin_rtpu']);
         $owner = User::factory()->create(['role' => 'admin_pengelola']);
 
@@ -44,7 +54,7 @@ class SewaDanTestLabTest extends TestCase
         // Gunakan sub-kategori dari ProductCategorySeeder agar layananTipe() = 'jasa'
         $jasaCat = ProductCategory::where('slug', 'pengujian-lab')->first()
             ?? ProductCategory::firstOrCreate(['slug' => 'pengujian-lab'], ['name' => 'Pengujian Lab', 'is_active' => true,
-               'parent_id' => ProductCategory::firstOrCreate(['slug' => 'jasa-layanan'], ['name' => 'Jasa / Layanan', 'is_active' => true])->id]);
+                'parent_id' => ProductCategory::firstOrCreate(['slug' => 'jasa-layanan'], ['name' => 'Jasa / Layanan', 'is_active' => true])->id]);
 
         $this->ruangan = Product::create([
             'owner_id' => $owner->id, 'category_id' => $sewa->id, 'name' => 'Aula Uji', 'slug' => 'aula-uji',
@@ -67,6 +77,30 @@ class SewaDanTestLabTest extends TestCase
             'rental_end' => now()->addDays(11)->format('Y-m-d\TH:i'),
             'renter_data' => ['company_name' => 'PT Uji', 'ktp_number' => '3174000000000001'],
         ], $override);
+    }
+
+    public function test_rental_contact_phone_rejects_more_than_thirteen_digits(): void
+    {
+        $payload = $this->rentalPayload();
+        $payload['renter_data']['contact_phone'] = '08123456789012';
+
+        $this->actingAs($this->customer)
+            ->post(route('customer.pengajuan.store'), $payload)
+            ->assertSessionHasErrors('renter_data.contact_phone');
+
+        $this->assertDatabaseCount('pengajuan', 0);
+    }
+
+    public function test_rental_contact_phone_accepts_valid_indonesian_number(): void
+    {
+        $payload = $this->rentalPayload();
+        $payload['renter_data']['contact_phone'] = '+6281234567890';
+
+        $this->actingAs($this->customer)
+            ->post(route('customer.pengajuan.store'), $payload)
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('+6281234567890', Pengajuan::firstOrFail()->renter_data['contact_phone']);
     }
 
     public function test_checkout_uses_parent_category_and_rejects_wrong_submitted_type(): void
@@ -104,7 +138,7 @@ class SewaDanTestLabTest extends TestCase
         $p = Pengajuan::firstOrFail();
         $subtotal = $p->total;
         Setting::where('key', 'sewa_perlu_persetujuan_pimpinan')->update(['value' => '0']);
-        $bank = \App\Models\MetodePembayaran::create(['nama' => 'BLU', 'tipe' => 'BLU', 'rekening' => '123', 'holder' => 'PNJ', 'aktif' => true]);
+        $bank = MetodePembayaran::create(['nama' => 'BLU', 'tipe' => 'BLU', 'rekening' => '123', 'holder' => 'PNJ', 'aktif' => true]);
 
         $this->actingAs($this->rtpu)->patch(route('rtpu.verify.layanan.approve', $p->id), [
             'bank_id' => $bank->id, 'due_date' => now()->addDays(3)->toDateString(), 'tax_rate' => '11',
@@ -131,16 +165,16 @@ class SewaDanTestLabTest extends TestCase
 
     public function test_rental_invoice_manual_flow(): void
     {
-        $this->travelTo(\Carbon\Carbon::parse('2026-11-23 09:00:00'));
-        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->travelTo(Carbon::parse('2026-11-23 09:00:00'));
+        Storage::fake('local');
         $this->actingAs($this->customer)->post(route('customer.pengajuan.store'), $this->rentalPayload())->assertSessionHasNoErrors();
         $p = Pengajuan::firstOrFail();
 
         Setting::where('key', 'sewa_perlu_persetujuan_pimpinan')->update(['value' => '0']);
-        app(\App\Services\PengajuanWorkflow::class)->transition($p, 'Menunggu Invoice', 'Verifikasi sebelumnya', $this->rtpu->name);
+        app(PengajuanWorkflow::class)->transition($p, 'Menunggu Invoice', 'Verifikasi sebelumnya', $this->rtpu->name);
         $this->assertSame('Menunggu Invoice', $p->fresh()->status);
 
-        $bank = \App\Models\MetodePembayaran::create([
+        $bank = MetodePembayaran::create([
             'nama' => 'Bank BLU', 'tipe' => 'BLU', 'rekening' => '1234567890',
             'holder' => 'PNJ BLU', 'aktif' => true,
         ]);
@@ -163,7 +197,7 @@ class SewaDanTestLabTest extends TestCase
         $this->actingAs($this->customer)->get(route('customer.pengajuan.bayar', $p->id))->assertOk();
 
         $this->assertSame('ruangan', $p->fresh()->tipe);
-        $wrongBank = \App\Models\MetodePembayaran::create(['nama' => 'Other', 'tipe' => 'BLU', 'rekening' => '999', 'holder' => 'PNJ', 'aktif' => true]);
+        $wrongBank = MetodePembayaran::create(['nama' => 'Other', 'tipe' => 'BLU', 'rekening' => '999', 'holder' => 'PNJ', 'aktif' => true]);
         $this->actingAs($this->customer)->post(route('customer.pengajuan.proof', $p->id), [
             'metode_id' => $wrongBank->id,
             'bukti' => UploadedFile::fake()->image('wrong.jpg'),
@@ -283,7 +317,7 @@ class SewaDanTestLabTest extends TestCase
 
     private function jasaInvoicePayload(array $override = []): array
     {
-        $bank = \App\Models\MetodePembayaran::create(['nama' => 'BLU', 'tipe' => 'BLU', 'rekening' => '123', 'holder' => 'PNJ', 'aktif' => true]);
+        $bank = MetodePembayaran::create(['nama' => 'BLU', 'tipe' => 'BLU', 'rekening' => '123', 'holder' => 'PNJ', 'aktif' => true]);
 
         return array_merge(['bank_id' => $bank->id, 'due_date' => now()->addDays(3)->toDateString(), 'tax_rate' => '0'], $override);
     }

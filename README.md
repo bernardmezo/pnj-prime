@@ -1,3 +1,5 @@
+![Logo PNJ PRIME](public/assets/logo.PNG)
+
 # PNJ PRIME
 
 **Product Research Innovation and Market Excellence** adalah platform marketplace digital Politeknik Negeri Jakarta untuk hilirisasi produk, jasa, dan fasilitas PNJ.
@@ -69,28 +71,25 @@ Pembagian peran berikut mengacu pada SDPLN proyek:
 
 ## Tampilan aplikasi
 
-1. [Login](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/01_login.png)
-2. [Katalog customer](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/02_katalog_customer.png)
-3. [Pengajuan customer](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/03_pengajuan_customer.png)
-4. [Dashboard RTPU](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/04_dashboard_rtpu.png)
-5. [Verifikasi pengajuan](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/05_verifikasi_pengajuan.png)
-6. [Kelola katalog](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/06_kelola_katalog.png)
-7. [Antrean persetujuan katalog](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/07_antrean_persetujuan_katalog.png)
-8. [Verifikasi akun pengelola](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/08_verifikasi_akun_pengelola.png)
-9. [Dashboard direktur](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/09_dashboard_direktur.png)
-10. [Kelola akun](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/10_kelola_akun.png)
+1. [Login](Image%20Tampilan%20Aplikasi/01_login.png)
+2. [Katalog customer](Image%20Tampilan%20Aplikasi/02_katalog_customer.png)
+3. [Pengajuan customer](Image%20Tampilan%20Aplikasi/03_pengajuan_customer.png)
+4. [Dashboard RTPU](Image%20Tampilan%20Aplikasi/04_dashboard_rtpu.png)
+5. [Antrean persetujuan katalog](Image%20Tampilan%20Aplikasi/07_antrean_persetujuan_katalog.png)
+6. [Dashboard direktur](Image%20Tampilan%20Aplikasi/09_dashboard_direktur.png)
+7. [Kelola akun](Image%20Tampilan%20Aplikasi/10_kelola_akun.png)
 
 ### Cuplikan tampilan
 
-![Katalog customer](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/02_katalog_customer.png)
+![Katalog customer](Image%20Tampilan%20Aplikasi/02_katalog_customer.png)
 
 *Katalog customer — penelusuran produk dan layanan.*
 
-![Dashboard Admin RTPU](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/04_dashboard_rtpu.png)
+![Dashboard Admin RTPU](Image%20Tampilan%20Aplikasi/04_dashboard_rtpu.png)
 
 *Dashboard Admin RTPU — ringkasan aktivitas operasional.*
 
-![Kelola akun](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Tampilan%20Aplikasi/10_kelola_akun.png)
+![Kelola akun](Image%20Tampilan%20Aplikasi/10_kelola_akun.png)
 
 *Kelola akun — tampilan manajemen pengguna.*
 
@@ -161,13 +160,13 @@ Definisi kolom, constraint, dan relasi lengkap terdapat pada migrasi dan model d
 
 ### Database Schema (Entity Relationship Diagram)
 
-![ERD](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Diagram/ERD.png)
+![ERD](Image%20Tampilan%20Aplikasi/ERD.png)
 
 *Gambar 1: Entity Relationship Diagram (ERD) PNJ PRIME*
 
 ### Class Diagram
 
-![Class Diagram](docs/Dokumentasi%20Fix/Dokumentasi%20Final%20PNJ%20prime%20Kelompok%202/Image%20Diagram/ClassDiagram.png)
+![Class Diagram](Image%20Tampilan%20Aplikasi/ClassDiagram.png)
 
 *Gambar 2: Class Diagram PNJ PRIME*
 

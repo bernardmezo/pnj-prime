@@ -29,7 +29,11 @@ class EnsurePermission
                 'entity_type' => 'Permission',
                 'entity_id' => null,
                 'old_values' => [],
-                'new_values' => ['fitur' => $fitur, 'aksi' => $aksi],
+                'new_values' => [
+                    'fitur' => $fitur,
+                    'aksi' => $aksi,
+                    'route' => $request->route()?->getName() ?? 'unknown',
+                ],
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PasswordResetOtp;
 use App\Models\User;
 use App\Notifications\PasswordResetOtpNotification;
+use App\Rules\PasswordDifferentFromCurrent;
 use App\Rules\StrongPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -94,19 +95,23 @@ class OtpPasswordResetController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        $request->validate(['password' => ['required', 'confirmed', new StrongPassword()]]);
+        $request->validate(['password' => ['required', 'confirmed', new StrongPassword]]);
         $grant = $request->session()->get('password_reset_otp');
         if (! is_array($grant) || ! isset($grant['id'], $grant['email'])) {
             return redirect()->route('password.request');
         }
 
         $updated = DB::transaction(function () use ($grant, $request) {
+            $user = User::where('email', $grant['email'])->lockForUpdate()->firstOrFail();
             $consumed = PasswordResetOtp::whereKey($grant['id'])->where('email', $grant['email'])
                 ->whereNull('used_at')->where('expires_at', '>', now())->update(['used_at' => now()]);
             if ($consumed !== 1) {
                 return false;
             }
-            $user = User::where('email', $grant['email'])->firstOrFail();
+
+            $request->validate([
+                'password' => [new PasswordDifferentFromCurrent($user->password)],
+            ]);
             $user->update(['password' => Hash::make($request->password), 'remember_token' => Str::random(60)]);
 
             return true;

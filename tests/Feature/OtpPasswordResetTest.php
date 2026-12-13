@@ -68,6 +68,57 @@ class OtpPasswordResetTest extends TestCase
         $this->assertNotNull($otp->fresh()->used_at);
     }
 
+    public function test_user_cannot_reset_to_the_same_password(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'user@test.com', 'password' => 'OldPassword123!']);
+
+        $this->post(route('password.email'), ['email' => $user->email]);
+        $otp = PasswordResetOtp::where('email', $user->email)->firstOrFail();
+        $code = Notification::sent($user, PasswordResetOtpNotification::class)->first()->otp;
+        $this->post(route('password.confirm.otp'), ['email' => $user->email, 'otp' => $code]);
+
+        $this->post(route('password.store.otp'), [
+            'password' => 'OldPassword123!',
+            'password_confirmation' => 'OldPassword123!',
+        ])->assertSessionHasErrors('password');
+
+        $this->assertNull($otp->fresh()->used_at);
+        $this->assertTrue(password_verify('OldPassword123!', $user->fresh()->password));
+    }
+
+    public function test_invalid_reset_grant_is_rejected_before_password_comparison(): void
+    {
+        $user = User::factory()->create(['password' => 'OldPassword123!']);
+
+        $this->withSession(['password_reset_otp' => ['id' => 999999999, 'email' => $user->email]])
+            ->post(route('password.store.otp'), [
+                'password' => 'OldPassword123!',
+                'password_confirmation' => 'OldPassword123!',
+            ])->assertRedirect(route('password.request'))->assertSessionHasErrors('email')->assertSessionMissing('password_reset_otp');
+
+        $this->assertTrue(password_verify('OldPassword123!', $user->fresh()->password));
+    }
+
+    public function test_used_reset_grant_is_rejected_before_password_comparison(): void
+    {
+        $user = User::factory()->create(['password' => 'OldPassword123!']);
+        $otp = PasswordResetOtp::create([
+            'email' => $user->email,
+            'otp' => hash_hmac('sha256', '123456', config('app.key')),
+            'expires_at' => now()->addMinutes(10),
+            'used_at' => now(),
+        ]);
+
+        $this->withSession(['password_reset_otp' => ['id' => $otp->id, 'email' => $user->email]])
+            ->post(route('password.store.otp'), [
+                'password' => 'OldPassword123!',
+                'password_confirmation' => 'OldPassword123!',
+            ])->assertRedirect(route('password.request'))->assertSessionHasErrors('email')->assertSessionMissing('password_reset_otp');
+
+        $this->assertTrue(password_verify('OldPassword123!', $user->fresh()->password));
+    }
+
     public function test_invalid_otp_is_rejected(): void
     {
         $user = User::factory()->create(['email' => 'user@test.com']);

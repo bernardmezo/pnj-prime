@@ -6,11 +6,15 @@ use App\Models\Payment;
 use App\Models\Pengajuan;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\TenantProfile;
 use App\Models\User;
+use App\Services\ManualPreorderPayment;
 use Database\Seeders\UsecaseSeeder;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class MidtransPaymentTest extends TestCase
@@ -43,6 +47,8 @@ class MidtransPaymentTest extends TestCase
 
         $this->customer = User::factory()->create(['role' => 'customer']);
         $this->otherUser = User::factory()->create(['role' => 'customer']);
+        TenantProfile::create(['user_id' => $this->customer->id, 'company_name' => 'PT Pembeli']);
+        TenantProfile::create(['user_id' => $this->otherUser->id, 'company_name' => 'PT Pembeli Lain']);
 
         $category = ProductCategory::create(['name' => 'Uji Lab', 'slug' => 'uji-lab']);
         $product = Product::create([
@@ -148,9 +154,9 @@ class MidtransPaymentTest extends TestCase
         $this->pengajuan->update(['tipe' => 'ruangan']);
         Payment::create(['request_id' => $this->pengajuan->id, 'order_id' => 'legacy-rental', 'gross_amount' => 560000, 'status' => 'pending']);
         try {
-            app(\App\Services\ManualPreorderPayment::class)->upload($this->pengajuan, $this->customer, 1, \Illuminate\Http\UploadedFile::fake()->image('proof.jpg'));
+            app(ManualPreorderPayment::class)->upload($this->pengajuan, $this->customer, 1, UploadedFile::fake()->image('proof.jpg'));
             $this->fail('Pending gateway must block manual payment.');
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             $this->assertArrayHasKey('payment', $e->errors());
         }
     }

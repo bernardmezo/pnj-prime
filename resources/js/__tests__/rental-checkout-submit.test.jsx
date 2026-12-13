@@ -20,6 +20,11 @@ vi.mock('../lib/usePengajuanDraft', () => ({ usePengajuanDraft: () => ({ restore
 beforeEach(() => { globalThis.route = (name) => `/test/${name}`; vi.clearAllMocks(); vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ conflict: false }) }))); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+it('limits the rental contact phone input to 20 characters', () => {
+    render(<Create auth={{}} selected={{ product_id: 1, tipe: 'ruangan', name: 'Ruang', satuan: 'per_jam', operational_days: [1], operational_start: '08:00', operational_end: '17:00' }} />);
+    expect(screen.getByLabelText('Nomor Telepon Kontak')).toHaveAttribute('maxLength', '20');
+});
+
 it('shows server validation errors returned after submitting a rental', async () => {
     render(<Create auth={{}} selected={{ product_id: 1, tipe: 'ruangan', name: 'Ruang', satuan: 'per_jam', operational_days: [1], operational_start: '08:00', operational_end: '17:00' }} />);
     fireEvent.change(screen.getByLabelText('Tanggal Pemakaian'), { target: { value: '2030-01-07' } });

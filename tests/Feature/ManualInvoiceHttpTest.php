@@ -6,11 +6,13 @@ use App\Models\MetodePembayaran;
 use App\Models\Pengajuan;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\ProductPaymentReceived;
 use Database\Seeders\UsecaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -140,7 +142,7 @@ class ManualInvoiceHttpTest extends TestCase
     public function test_rental_http_approval_preserves_submitted_amount(): void
     {
         [$request, , $staff, , , $data] = $this->fixture('ruangan');
-        \App\Models\Setting::updateOrCreate(['key' => 'sewa_perlu_persetujuan_pimpinan'], ['value' => '1', 'label' => 'Test approval']);
+        Setting::updateOrCreate(['key' => 'sewa_perlu_persetujuan_pimpinan'], ['value' => '1', 'label' => 'Test approval']);
         $this->actingAs($staff)->patch(route('rtpu.verify.layanan.approve', $request->id), $data)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('Menunggu Pembayaran', $request->fresh()->status);
         $this->assertSame(275, (int) $request->fresh()->order->total);
@@ -159,8 +161,8 @@ class ManualInvoiceHttpTest extends TestCase
 
     public function test_preorder_http_approval_rejection_and_verification(): void
     {
-        \Illuminate\Support\Facades\Http::preventStrayRequests();
-        \Illuminate\Support\Facades\Http::fake(['*/calculate/domestic-cost' => \Illuminate\Support\Facades\Http::response(['data' => [['service' => 'REG', 'description' => 'Layanan Reguler', 'cost' => 25000, 'etd' => '2-3 day']]])]);
+        Http::preventStrayRequests();
+        Http::fake(['*/calculate/domestic-cost' => Http::response(['data' => [['service' => 'REG', 'description' => 'Layanan Reguler', 'cost' => 25000, 'etd' => '2-3 day']]])]);
         config(['services.rajaongkir.key' => 'test-only']);
         [$request, $buyer, $staff, $owner, $bank] = $this->fixture('produk');
         $request->product()->update(['meta' => ['availability_status' => 'preorder', 'weight' => 500]]);

@@ -42,7 +42,10 @@ class EnsureRole
                 'entity_type' => 'Route',
                 'entity_id' => null,
                 'old_values' => [],
-                'new_values' => ['route' => $request->route()?->getName() ?? 'unknown'],
+                'new_values' => [
+                    'route' => $request->route()?->getName() ?? 'unknown',
+                    'allowed_roles' => $allowedRoles,
+                ],
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);

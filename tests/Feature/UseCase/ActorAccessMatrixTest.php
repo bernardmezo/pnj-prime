@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\UseCase;
 
+use App\Models\AuditLog;
 use App\Models\MetodePembayaran;
 use App\Models\Pengajuan;
+use App\Models\Permission;
 use App\Models\ProdukUnggulan;
 use App\Models\User;
 use Database\Seeders\ProductCategorySeeder;
@@ -313,5 +315,56 @@ class ActorAccessMatrixTest extends TestCase
         $this->assertSame('verified', $proof->fresh()->verification_status);
         $this->assertSame('Lunas', $p->fresh()->status);
         printf("[OK]   %-14s PATCH verify.bayar.accept -> 302\n", 'admin_rtpu');
+    }
+
+    public function test_role_denial_records_route_outside_numeric_entity_id(): void
+    {
+        $this->actingAs($this->superadmin)
+            ->get(route('rtpu.verify.bayar'))
+            ->assertForbidden();
+
+        $audit = AuditLog::query()
+            ->where('user_id', $this->superadmin->id)
+            ->where('action', 'access_denied')
+            ->where('entity_type', 'Route')
+            ->firstOrFail();
+
+        $this->assertNull($audit->entity_id);
+        $this->assertSame('rtpu.verify.bayar', $audit->new_values['route']);
+    }
+
+    public function test_payment_verification_page_loads_for_admin_rtpu(): void
+    {
+        $this->actingAs($this->rtpu)
+            ->get(route('rtpu.verify.bayar'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Rtpu/Verifikasi/Pembayaran')
+                ->has('antrean'));
+    }
+
+    public function test_permission_denial_records_context_outside_numeric_entity_id(): void
+    {
+        Permission::query()
+            ->where('role', 'admin_rtpu')
+            ->where('fitur_key', 'pembayaran')
+            ->where('aksi', 'Lihat')
+            ->update(['allowed' => false]);
+        User::flushPermissionCache();
+
+        $this->actingAs($this->rtpu)
+            ->get(route('rtpu.verify.bayar'))
+            ->assertForbidden();
+
+        $audit = AuditLog::query()
+            ->where('user_id', $this->rtpu->id)
+            ->where('action', 'permission_denied')
+            ->where('entity_type', 'Permission')
+            ->firstOrFail();
+
+        $this->assertNull($audit->entity_id);
+        $this->assertSame('pembayaran', $audit->new_values['fitur']);
+        $this->assertSame('Lihat', $audit->new_values['aksi']);
+        $this->assertSame('rtpu.verify.bayar', $audit->new_values['route']);
     }
 }

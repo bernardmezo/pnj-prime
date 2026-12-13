@@ -935,6 +935,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                                                 value={data.renter_data.contact_phone}
                                                 onChange={(e) => setData('renter_data', { ...data.renter_data, contact_phone: e.target.value })}
                                                 placeholder="08xx-xxxx-xxxx"
+                                                maxLength={15}
                                                 className={inputBaseClass}
                                             />
                                         </Field>

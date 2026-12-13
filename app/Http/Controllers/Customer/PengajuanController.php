@@ -13,6 +13,7 @@ use App\Models\Pengajuan;
 use App\Models\Product;
 use App\Models\User;
 use App\Notifications\NewPengajuanSubmitted;
+use App\Rules\IndonesianPhone;
 use App\Services\ManualPreorderPayment;
 use App\Services\MidtransService;
 use App\Services\PengajuanWorkflow;
@@ -401,7 +402,7 @@ class PengajuanController extends Controller
             'renter_data.npwp' => 'nullable|string|max:30',
             'renter_data.ktp_number' => 'nullable|string|size:16',
             'renter_data.contact_person' => 'nullable|string|max:255',
-            'renter_data.contact_phone' => 'nullable|string|max:20',
+            'renter_data.contact_phone' => ['nullable', 'string', 'max:20', new IndonesianPhone],
         ];
     }
 

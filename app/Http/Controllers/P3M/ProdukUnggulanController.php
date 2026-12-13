@@ -168,7 +168,6 @@ class ProdukUnggulanController extends Controller
     public function index(): Response
     {
         $rows = ProdukUnggulan::where('owner_id', Auth::id())
-            ->whereNotIn('status', ['Disetujui', 'Ditolak', 'Dibatalkan'])
             ->latest()
             ->get()
             ->map(fn ($p) => $this->serialize($p));

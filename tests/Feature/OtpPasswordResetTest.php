@@ -68,6 +68,25 @@ class OtpPasswordResetTest extends TestCase
         $this->assertNotNull($otp->fresh()->used_at);
     }
 
+    public function test_user_cannot_reset_to_the_same_password(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'user@test.com', 'password' => 'OldPassword123!']);
+
+        $this->post(route('password.email'), ['email' => $user->email]);
+        $otp = PasswordResetOtp::where('email', $user->email)->firstOrFail();
+        $code = Notification::sent($user, PasswordResetOtpNotification::class)->first()->otp;
+        $this->post(route('password.confirm.otp'), ['email' => $user->email, 'otp' => $code]);
+
+        $this->post(route('password.store.otp'), [
+            'password' => 'OldPassword123!',
+            'password_confirmation' => 'OldPassword123!',
+        ])->assertSessionHasErrors('password');
+
+        $this->assertNull($otp->fresh()->used_at);
+        $this->assertTrue(password_verify('OldPassword123!', $user->fresh()->password));
+    }
+
     public function test_invalid_otp_is_rejected(): void
     {
         $user = User::factory()->create(['email' => 'user@test.com']);

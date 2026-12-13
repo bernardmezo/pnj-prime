@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\TenantProfile;
 use App\Models\User;
+use Database\Seeders\UsecaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -14,7 +16,7 @@ class PasswordUpdateTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\UsecaseSeeder::class);
+        $this->seed(UsecaseSeeder::class);
         User::flushPermissionCache();
     }
 
@@ -23,9 +25,17 @@ class PasswordUpdateTest extends TestCase
         return $this->actingAs($user)->from('/profile')->put('/password', $data);
     }
 
-    public function test_password_can_be_updated_and_flashes_success(): void
+    private function customerWithCompletedProfile(): User
     {
         $user = User::factory()->create();
+        TenantProfile::create(['user_id' => $user->id, 'company_name' => 'PT Uji']);
+
+        return $user;
+    }
+
+    public function test_password_can_be_updated_and_flashes_success(): void
+    {
+        $user = $this->customerWithCompletedProfile();
 
         $this->kirimPassword($user, ['current_password' => 'password', 'password' => 'New-password1!', 'password_confirmation' => 'New-password1!'])
             ->assertSessionHasNoErrors()
@@ -37,7 +47,7 @@ class PasswordUpdateTest extends TestCase
 
     public function test_correct_password_must_be_provided_to_update_password(): void
     {
-        $user = User::factory()->create();
+        $user = $this->customerWithCompletedProfile();
 
         $this->kirimPassword($user, ['current_password' => 'wrong-password', 'password' => 'New-password1!', 'password_confirmation' => 'New-password1!'])
             ->assertSessionHasErrors('current_password')
@@ -48,7 +58,7 @@ class PasswordUpdateTest extends TestCase
 
     public function test_new_password_must_be_at_least_eight_characters(): void
     {
-        $user = User::factory()->create();
+        $user = $this->customerWithCompletedProfile();
 
         $this->kirimPassword($user, ['current_password' => 'password', 'password' => 'short', 'password_confirmation' => 'short'])
             ->assertSessionHasErrors('password');
@@ -56,9 +66,19 @@ class PasswordUpdateTest extends TestCase
 
     public function test_new_password_must_be_confirmed(): void
     {
-        $user = User::factory()->create();
+        $user = $this->customerWithCompletedProfile();
 
         $this->kirimPassword($user, ['current_password' => 'password', 'password' => 'New-password1!', 'password_confirmation' => 'lain-lain'])
             ->assertSessionHasErrors('password');
+    }
+
+    public function test_new_password_must_differ_from_current_password(): void
+    {
+        $user = $this->customerWithCompletedProfile();
+
+        $this->kirimPassword($user, ['current_password' => 'password', 'password' => 'password', 'password_confirmation' => 'password'])
+            ->assertSessionHasErrors('password');
+
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 }

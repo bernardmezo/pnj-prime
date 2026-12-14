@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import FileDropzone from '@/Components/FileDropzone';
 import PublicLayout from '@/Layouts/PublicLayout';
 import Select from '@/Components/ui/Select';
+import NumericInput from '@/Components/ui/NumericInput';
 import { Field } from '@/Components/ui';
 import AlertBanner from '@/Components/AlertBanner';
 import { VisualPlaceholder } from '@/Components/Public/shared';
@@ -11,6 +12,7 @@ import { resolveImageUrl } from '@/Components/Public/CatalogCard';
 import { useOpsiQuote } from '@/lib/useOpsiQuote';
 import { usePengajuanDraft } from '@/lib/usePengajuanDraft';
 import { shippingError as getShippingError } from '@/lib/shippingError';
+import { phoneError, nikError, npwpError } from '@/lib/rentalProfileValidation';
 
 const TIPE = [
     { value: 'jasa', label: 'Jasa', desc: 'Pengujian lab & konsultasi teknis' },
@@ -260,8 +262,22 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
     const selectedName = current?.name ?? (locked ? selected?.name ?? '' : '');
     const currentPrice = Number(current?.price ?? selected?.price ?? 0);
 
+    const [renterErrors, setRenterErrors] = useState({});
+    const renterValidators = { npwp: npwpError, ktp_number: nikError, contact_phone: phoneError };
+    const updateRenter = (key, value) => {
+        setData('renter_data', { ...data.renter_data, [key]: value });
+        const error = renterValidators[key](value);
+        setRenterErrors((current) => ({ ...current, [key]: error }));
+        if (!error) clearErrors(`renter_data.${key}`);
+    };
+
     const submit = (e) => {
         e?.preventDefault();
+        if (tipe === 'ruangan') {
+            const next = Object.fromEntries(Object.entries(renterValidators).map(([key, validate]) => [key, validate(data.renter_data[key])]));
+            setRenterErrors(next);
+            if (Object.values(next).some(Boolean)) return;
+        }
         setShippingError('');
         if (tipe === 'ruangan' && closedInRental) {
             setRentalConflict(`Tanggal ${closedInRental.date} tidak tersedia: ${closedInRental.title}. Pilih tanggal lain.`);
@@ -894,24 +910,25 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                                                     className={inputBaseClass}
                                                 />
                                             </Field>
-                                            <Field label="NPWP (opsional)" htmlFor="f-npwp">
-                                                <input
+                                            <Field label="NPWP (opsional)" htmlFor="f-npwp" error={renterErrors.npwp || errors['renter_data.npwp']}>
+                                                <NumericInput
                                                     id="f-npwp"
-                                                    type="text"
+                                                    aria-invalid={Boolean(renterErrors.npwp || errors['renter_data.npwp'])}
                                                     value={data.renter_data.npwp}
-                                                    onChange={(e) => setData('renter_data', { ...data.renter_data, npwp: e.target.value })}
-                                                    placeholder="00.000.000.0-000.000"
+                                                    onChange={(value) => updateRenter('npwp', value)}
+                                                    maxLength={16}
+                                                    placeholder="15–16 digit NPWP"
                                                     className={inputBaseClass}
                                                 />
                                             </Field>
                                         </div>
                                         <div className="grid gap-4 sm:grid-cols-2">
-                                            <Field label="Nomor KTP / NIK" htmlFor="f-ktp">
-                                                <input
+                                            <Field label="Nomor KTP / NIK" htmlFor="f-ktp" error={renterErrors.ktp_number || errors['renter_data.ktp_number']}>
+                                                <NumericInput
                                                     id="f-ktp"
-                                                    type="text"
+                                                    aria-invalid={Boolean(renterErrors.ktp_number || errors['renter_data.ktp_number'])}
                                                     value={data.renter_data.ktp_number}
-                                                    onChange={(e) => setData('renter_data', { ...data.renter_data, ktp_number: e.target.value })}
+                                                    onChange={(value) => updateRenter('ktp_number', value)}
                                                     placeholder="16 digit NIK"
                                                     maxLength={16}
                                                     className={inputBaseClass}
@@ -928,14 +945,14 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                                                 />
                                             </Field>
                                         </div>
-                                        <Field label="Nomor Telepon Kontak" htmlFor="f-contact-phone">
-                                            <input
+                                        <Field label="Nomor Telepon Kontak" htmlFor="f-contact-phone" error={renterErrors.contact_phone || errors['renter_data.contact_phone']}>
+                                            <NumericInput
                                                 id="f-contact-phone"
-                                                type="tel"
+                                                aria-invalid={Boolean(renterErrors.contact_phone || errors['renter_data.contact_phone'])}
                                                 value={data.renter_data.contact_phone}
-                                                onChange={(e) => setData('renter_data', { ...data.renter_data, contact_phone: e.target.value })}
-                                                placeholder="08xx-xxxx-xxxx"
-                                                maxLength={20}
+                                                onChange={(value) => updateRenter('contact_phone', value)}
+                                                placeholder="08xxxxxxxxxx"
+                                                maxLength={15}
                                                 className={inputBaseClass}
                                             />
                                         </Field>

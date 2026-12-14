@@ -1,6 +1,7 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import OpsiEditor from '@/Components/OpsiEditor';
 import { serializeOpsi, toOpsiRow } from '@/lib/opsi';
+import { priceError } from '@/lib/priceValidation';
 import { ArrowLeft, ChevronLeft, ChevronRight, Save, X, ZoomIn } from 'lucide-react';
 import { useState } from 'react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
@@ -131,6 +132,9 @@ export default function PengelolaProdukForm({ auth, categories = [], item = null
         ],
     };
 
+    const [priceSubmitted, setPriceSubmitted] = useState(false);
+    const basePriceError = priceError(data.base_price, { required: true });
+    const costPriceError = priceError(data.cost_price) || (!basePriceError && data.cost_price !== '' && Number(data.cost_price) > Number(data.base_price) ? 'Harga modal tidak boleh melebihi harga jual.' : '');
     const formErrors = { ...errors, ...usePage().props.errors, ...uploadErrors };
 
     const allGalleryUrls = [];
@@ -144,8 +148,8 @@ export default function PengelolaProdukForm({ auth, categories = [], item = null
 
     const submit = (e) => {
         e.preventDefault();
-        // Blokir submit jika ada error validasi video client-side
-        if (videoError) return;
+        setPriceSubmitted(true);
+        if (videoError || basePriceError || costPriceError) return;
         const formData = new FormData();
         formData.append('name', data.name);
         formData.append('category_id', data.category_id);
@@ -324,6 +328,9 @@ export default function PengelolaProdukForm({ auth, categories = [], item = null
                                         <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-bold text-[var(--color-muted)]">Rp</span>
                                         <input
                                             type="number"
+                                            min="0"
+                                            step="1"
+                                            aria-invalid={Boolean(basePriceError && (data.base_price !== '' || priceSubmitted))}
                                             value={data.base_price}
                                             onChange={(e) => setData('base_price', e.target.value)}
                                             placeholder="Contoh: 1500000"
@@ -339,6 +346,7 @@ export default function PengelolaProdukForm({ auth, categories = [], item = null
                                     ) : (
                                         <p className="mt-1 text-[11px] text-[var(--color-muted)]">Masukkan angka tanpa titik/koma (misal: 1500000)</p>
                                     )}
+                                    {basePriceError && (data.base_price !== '' || priceSubmitted) && <p role="alert" className="text-xs text-red-500 mt-1">{basePriceError}</p>}
                                     {formErrors.base_price && <p className="text-xs text-red-500 mt-1">{formErrors.base_price}</p>}
                                 </div>
                                 <div className="space-y-1">
@@ -347,6 +355,9 @@ export default function PengelolaProdukForm({ auth, categories = [], item = null
                                         <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-bold text-[var(--color-muted)]">Rp</span>
                                         <input
                                             type="number"
+                                            min="0"
+                                            step="1"
+                                            aria-invalid={Boolean(costPriceError)}
                                             value={data.cost_price}
                                             onChange={(e) => setData('cost_price', e.target.value)}
                                             placeholder="Harga modal/beli produk"
@@ -354,6 +365,7 @@ export default function PengelolaProdukForm({ auth, categories = [], item = null
                                         />
                                     </div>
                                     <p className="mt-1 text-[11px] text-[var(--color-muted)]">Tidak ditampilkan ke pembeli; hanya untuk internal keuangan.</p>
+                                    {costPriceError && <p role="alert" className="text-xs text-red-500 mt-1">{costPriceError}</p>}
                                     {formErrors.cost_price && <p className="text-xs text-red-500 mt-1">{formErrors.cost_price}</p>}
                                 </div>
                                 {tipe === 'produk' && (

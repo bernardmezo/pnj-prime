@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Opsi;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Services\CatalogPriceValidation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -105,6 +106,7 @@ class LayananController extends Controller
         $data = $request->validate($this->layananRules() + $this->opsiRules($tipe));
 
         // Rule 10: Tarif dan satuan wajib untuk Sewa (ruangan/alat)
+        CatalogPriceValidation::assertValid((int) ($data['cost_price'] ?? 0), (int) $data['price']);
         if (in_array($tipe, ['ruangan', 'alat'], true)) {
             $request->validate([
                 'satuan' => 'required|in:hari,jam',
@@ -220,6 +222,10 @@ class LayananController extends Controller
             $product = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
             abort_unless((new \App\Policies\ProductPolicy)->update($request->user(), $product), 403);
             abort_if(! empty($data['active']) && $product->curation_status !== 'approved', 403, 'Produk harus disetujui sebelum diaktifkan.');
+            if ($request->user()->role === 'admin_rtpu') {
+                $cost = $product->owner_id === $request->user()->id ? ($data['cost_price'] ?? $product->cost_price) : $product->cost_price;
+                CatalogPriceValidation::assertValid((int) $cost, (int) $data['price']);
+            }
             if (in_array($product->curation_status, ['approved', 'rejected'], true)) {
                 $product->is_active = false;
                 $product->approved_at = null;

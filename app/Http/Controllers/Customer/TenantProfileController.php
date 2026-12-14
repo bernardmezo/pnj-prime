@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\TenantProfile;
 use App\Rules\NikRule;
+use App\Rules\NpwpRule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -35,7 +36,7 @@ class TenantProfileController extends Controller
         $data = $request->validate([
             'company_name' => 'required|string|max:200',
             'nik' => ['nullable', new NikRule],
-            'npwp' => 'nullable|string|max:30',
+            'npwp' => ['nullable', 'string', new NpwpRule],
             'ktp' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
 

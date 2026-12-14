@@ -12,10 +12,7 @@ class NikRule implements Rule
             return false;
         }
 
-        // NIK must be exactly 16 numeric digits
-        $clean = preg_replace('/\D/', '', $value);
-
-        return strlen($clean) === 16 && ctype_digit($clean);
+        return preg_match('/\A[0-9]{16}\z/', $value) === 1;
     }
 
     public function message(): array

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Opsi;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Services\CatalogPriceValidation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -158,6 +159,8 @@ class ProductController extends Controller
             'video_file.mimes' => 'Format video tidak didukung. Gunakan MP4, MOV, AVI, atau WMV.',
             'video_file.max'   => 'Ukuran video maksimal 50 MB. Kompres video Anda sebelum mengunggah.',
         ]);
+
+        CatalogPriceValidation::assertValid((int) ($data['cost_price'] ?? 0), (int) $data['base_price']);
 
         // Validasi harga add-on tidak boleh Rp 0
         if ($request->has('opsi')) {
@@ -357,6 +360,7 @@ class ProductController extends Controller
         $product = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
         $this->authorizeOwner($product);
         abort_unless(in_array($product->curation_status, ['draft', 'rejected', 'approved'], true), 422, 'Produk tidak dapat diubah dalam status ini.');
+        CatalogPriceValidation::assertValid((int) ($data['cost_price'] ?? $product->cost_price), (int) $data['base_price']);
         if ($product->curation_status === 'approved') {
             $product->is_active = false;
             $product->approved_at = null;

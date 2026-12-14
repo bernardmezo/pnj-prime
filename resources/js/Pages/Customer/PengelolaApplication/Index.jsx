@@ -1,19 +1,27 @@
+import { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
+import { phoneError } from '@/lib/contactValidation';
 import { Building2, CheckCircle2, Send } from 'lucide-react';
 import PublicLayout from '@/Layouts/PublicLayout';
+import NumericInput from '@/Components/ui/NumericInput';
 import { Card, EmptyState, FadeIn, PageHeader, StatusBadge, PrimaryButton } from '@/Components/ui';
 
 export default function CustomerPengelolaApplication({ auth, applications = [], application = null }) {
     const list = Array.isArray(applications) ? applications : (applications?.data || []);
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, clearErrors } = useForm({
         unit_name: '',
         pic_name: auth?.user?.name || '',
         pic_phone: '',
         sk_document: null,
     });
 
+    const [phoneTouched, setPhoneTouched] = useState(false);
+    const phoneValidationError = phoneTouched ? phoneError(data.pic_phone, true) : '';
+
     const submit = (e) => {
         e.preventDefault();
+        setPhoneTouched(true);
+        if (phoneError(data.pic_phone, true)) return;
         post(route('customer.pengelola.store'));
     };
 
@@ -83,18 +91,21 @@ export default function CustomerPengelolaApplication({ auth, applications = [], 
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-[var(--color-ink)] mb-1">
+                                    <label htmlFor="pic_phone" className="block text-xs font-semibold text-[var(--color-ink)] mb-1">
                                         Nomor Telepon / WhatsApp
                                     </label>
-                                    <input
+                                    <NumericInput
+                                        id="pic_phone"
                                         type="tel"
+                                        maxLength={15}
+                                        aria-invalid={!!(phoneValidationError || errors.pic_phone)}
                                         value={data.pic_phone}
-                                        onChange={(e) => setData('pic_phone', e.target.value)}
-                                        placeholder="0812xxxxxxxx"
+                                        onChange={(value) => { setPhoneTouched(true); clearErrors('pic_phone'); setData('pic_phone', value); }}
+                                        placeholder="13–15 digit angka"
                                         className="w-full rounded border border-[var(--color-border)] p-2.5 text-sm"
                                         required
                                     />
-                                    {errors.pic_phone && <p className="text-xs text-red-500 mt-1">{errors.pic_phone}</p>}
+                                    {(phoneValidationError || (!phoneTouched && errors.pic_phone)) && <p className="text-xs text-red-500 mt-1" role="alert">{phoneValidationError || errors.pic_phone}</p>}
                                 </div>
                             </div>
 

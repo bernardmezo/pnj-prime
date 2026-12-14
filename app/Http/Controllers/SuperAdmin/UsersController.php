@@ -5,6 +5,7 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\IndonesianPhone;
+use App\Rules\NpwpRule;
 use App\Rules\NumericOnly;
 use App\Rules\StrongPassword;
 use Illuminate\Http\Request;
@@ -87,11 +88,11 @@ class UsersController extends Controller
             'institution' => 'nullable|string|max:255',
             'user_type' => 'nullable|string|max:64',
             'internal_customer' => 'sometimes|boolean',
-            'nik_npwp' => ['nullable', 'string', 'max:32', new NumericOnly()],
+            'nik_npwp' => ['nullable', 'string', new NpwpRule],
             'nip' => ['nullable', 'string', 'max:30', new NumericOnly()],
             'jurusan' => 'nullable|string|max:100',
             'prodi' => 'nullable|string|max:100',
-            'npwp_perusahaan' => ['nullable', 'string', 'max:32', new NumericOnly()],
+            'npwp_perusahaan' => ['nullable', 'string', new NpwpRule],
             'penanggung_jawab' => 'nullable|string|max:255',
             'bidang_usaha' => 'nullable|string|max:255',
             'nomor_mou_pks' => 'nullable|string|max:100',
@@ -130,11 +131,11 @@ class UsersController extends Controller
             'institution' => 'nullable|string|max:255',
             'user_type' => 'nullable|string|max:64',
             'internal_customer' => 'sometimes|boolean',
-            'nik_npwp' => ['nullable', 'string', 'max:32', new NumericOnly()],
+            'nik_npwp' => ['nullable', 'string', new NpwpRule],
             'nip' => ['nullable', 'string', 'max:30', new NumericOnly()],
             'jurusan' => 'nullable|string|max:100',
             'prodi' => 'nullable|string|max:100',
-            'npwp_perusahaan' => ['nullable', 'string', 'max:32', new NumericOnly()],
+            'npwp_perusahaan' => ['nullable', 'string', new NpwpRule],
             'penanggung_jawab' => 'nullable|string|max:255',
             'bidang_usaha' => 'nullable|string|max:255',
             'nomor_mou_pks' => 'nullable|string|max:100',

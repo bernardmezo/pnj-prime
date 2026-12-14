@@ -1,5 +1,8 @@
 import { useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import { phoneError, npwpError } from '@/lib/rentalProfileValidation';
 import AlertBanner from '@/Components/AlertBanner';
+import NumericInput from '@/Components/ui/NumericInput';
 import { Field, PrimaryButton, inputClass, inputStyleProps } from '@/Components/ui';
 
 /**
@@ -41,7 +44,7 @@ export default function UpdateProfileInformation({ className = '' }) {
         typeFields.map((f) => [f.key, (f.column ? user[f.key] : meta[f.key]) ?? ''])
     );
 
-    const { data, setData, patch, errors, processing } = useForm({
+    const { data, setData, patch, errors, clearErrors, processing } = useForm({
         name: user.name ?? '',
         email: user.email ?? '',
         phone: user.phone ?? '',
@@ -54,26 +57,46 @@ export default function UpdateProfileInformation({ className = '' }) {
         ...initialExtra,
     });
 
+    const [validation, setValidation] = useState({});
+    const validate = (id, value) => id === 'phone' ? phoneError(value, true) : id === 'npwp_perusahaan' ? npwpError(value) : '';
+
     const submit = (e) => {
         e.preventDefault();
+        const next = { phone: validate('phone', data.phone) };
+        if ('npwp_perusahaan' in data) next.npwp_perusahaan = validate('npwp_perusahaan', data.npwp_perusahaan);
+        setValidation(next);
+        if (Object.values(next).some(Boolean)) return;
         patch(route('profile.update'), { preserveScroll: true });
     };
 
     const emailChanged = !isSso && data.email.trim().toLowerCase() !== (user.email ?? '').toLowerCase();
 
-    const text = (id, label, extra = {}) => (
-        <Field label={label} htmlFor={id} error={errors[id]}>
-            <input
+    const text = (id, label, extra = {}) => {
+        const numeric = id === 'phone' || id === 'npwp_perusahaan';
+        const Input = numeric ? NumericInput : 'input';
+        return (
+        <Field key={id} label={label} htmlFor={id} error={validation[id] || errors[id]}>
+            <Input
                 id={id}
                 className={inputClass}
                 value={data[id] ?? ''}
-                onChange={(e) => setData(id, e.target.value)}
-                aria-invalid={errors[id] ? 'true' : undefined}
+                maxLength={numeric ? (id === 'phone' ? 15 : 16) : undefined}
+                onChange={(e) => {
+                    const value = numeric ? e : e.target.value;
+                    setData(id, value);
+                    if (id === 'phone' || id === 'npwp_perusahaan') {
+                        const error = validate(id, value);
+                        setValidation((current) => ({ ...current, [id]: error }));
+                        if (!error) clearErrors(id);
+                    }
+                }}
+                aria-invalid={validation[id] || errors[id] ? 'true' : undefined}
                 {...inputStyleProps()}
                 {...extra}
             />
         </Field>
-    );
+        );
+    };
 
     return (
         <section className={className}>

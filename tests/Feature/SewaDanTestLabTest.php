@@ -79,10 +79,10 @@ class SewaDanTestLabTest extends TestCase
         ], $override);
     }
 
-    public function test_rental_contact_phone_rejects_more_than_thirteen_digits(): void
+    public function test_rental_contact_phone_rejects_more_than_fifteen_digits(): void
     {
         $payload = $this->rentalPayload();
-        $payload['renter_data']['contact_phone'] = '08123456789012';
+        $payload['renter_data']['contact_phone'] = '0812345678901234';
 
         $this->actingAs($this->customer)
             ->post(route('customer.pengajuan.store'), $payload)

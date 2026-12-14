@@ -12,14 +12,11 @@ class NpwpRule implements Rule
             return false;
         }
 
-        // NPWP after cleaning . and - must be 15-16 digits
-        $clean = preg_replace('/[\.\-]/', '', $value);
-
-        return strlen($clean) >= 15 && strlen($clean) <= 16 && ctype_digit($clean);
+        return preg_match('/\A[0-9]{15,16}\z/', $value) === 1;
     }
 
     public function message(): array
     {
-        return ['Atribut :attribute harus berupa 15-16 digit angka (setelah titik atau hubung dihapus).'];
+        return ['Atribut :attribute harus berupa 15-16 digit angka.'];
     }
 }

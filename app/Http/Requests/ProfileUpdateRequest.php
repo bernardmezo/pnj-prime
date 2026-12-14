@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\User;
 use App\Rules\IndonesianPhone;
+use App\Rules\NpwpRule;
 use App\Rules\NumericOnly;
 use App\Rules\StrongPassword;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -107,23 +108,14 @@ class ProfileUpdateRequest extends FormRequest
             $rules['institution'] = ['nullable', 'string', 'max:255'];
             $rules['unit_name'] = ['nullable', 'string', 'max:150'];
             $rules['jurusan'] = ['nullable', 'string', 'max:100'];
-            // Validasi format NIK (16 digit) atau NPWP (16-20 digit)
-            $rules['nik_npwp'] = ['nullable', 'string', 'max:32', function ($attribute, $value, $fail) use ($user) {
-                if ($value === null || $value === '') {
-                    return;
-                }
-                // NIK: 16 digit, NPWP: 16-20 digit
-                if (! preg_match('/^\d{16}$/', $value) && ! preg_match('/^\d{16,20}$/', $value)) {
-                    $fail('NIK harus 16 digit atau NPWP harus 16-20 digit.');
-                }
-            }];
+            $rules['nik_npwp'] = ['nullable', 'string', new NpwpRule];
             $rules['nip'] = ['nullable', 'string', 'max:30', new NumericOnly()];
         }
 
         foreach ($this->customerExtraFields() as $field => $required) {
             $rule = [$required ? 'required' : 'nullable', 'string', 'max:255'];
-            if (in_array($field, ['nik_npwp', 'npwp_perusahaan', 'nip'], true)) {
-                $rule[] = new NumericOnly();
+            if ($field === 'npwp_perusahaan') {
+                $rule[] = new NpwpRule;
             }
             $rules[$field] = $rule;
         }
@@ -135,13 +127,12 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'phone.required' => 'Nomor telepon wajib diisi.',
-            'phone.indonesian_phone' => 'Gunakan nomor telepon Indonesia yang valid (contoh: 081234567890 atau +6281234567890), maksimal 13 digit.',
+            'phone.indonesian_phone' => 'Nomor telepon harus terdiri dari 13 sampai 15 digit tanpa tanda atau spasi.',
             'postal_code.regex' => 'Kode pos harus terdiri dari 5 digit angka.',
             'email.unique' => 'Alamat email sudah digunakan akun lain.',
             'institution.required' => 'Nama instansi/perusahaan wajib diisi.',
             'penanggung_jawab.required' => 'Nama penanggung jawab wajib diisi.',
             'contact_person.required' => 'Nama contact person wajib diisi.',
-            'nik_npwp.regex' => 'NIK harus terdiri dari 16 digit angka atau NPWP harus 16-20 digit angka.',
         ];
     }
 

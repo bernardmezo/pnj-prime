@@ -3,9 +3,11 @@ import { useState } from 'react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
 import { ConfirmModal, EmptyState, FadeIn, PageHeader, PrimaryButton, RoleBadge, StatusBadge, Table, Td } from '@/Components/ui';
 import TextInput from '@/Components/ui/TextInput';
+import NumericInput from '@/Components/ui/NumericInput';
 import Select from '@/Components/ui/Select';
 import Switch from '@/Components/ui/Switch';
 import { roleLabel } from '@/lib/roles';
+import { phoneError, nikNpwpError } from '@/lib/contactValidation';
 
 // Top-level role choices when creating/editing a user. Admin P3M and Admin
 // Jurusan are no longer offered directly here — they are variants selected
@@ -35,11 +37,12 @@ export default function UsersIndex({ auth, users = [] }) {
     const [editing, setEditing] = useState(null);
     const [del, setDel] = useState(null);
     const editingUser = rows.find((u) => u.id === editing);
-    const { data, setData, post, patch, processing, errors, reset } = useForm(EMPTY);
+    const { data, setData, post, patch, processing, errors, reset, clearErrors } = useForm(EMPTY);
 
-    const openAdd = () => { setEditing('new'); reset(); setData(EMPTY); };
+    const openAdd = () => { setEditing('new'); reset(); clearErrors(); setData(EMPTY); };
     const openEdit = (u) => {
         setEditing(u.id);
+        clearErrors();
         // admin_p3m / admin_jurusan rows edit as the admin_pengelola role with their variant preselected
         const isPengelolaVariant = u.role === 'admin_p3m' || u.role === 'admin_jurusan';
         setData({
@@ -164,15 +167,22 @@ export default function UsersIndex({ auth, users = [] }) {
                             if (field === 'phone') return true;
                             if (data.role === 'customer') return field === 'nik_npwp' || (CUSTOMER_FIELDS[data.user_type] ?? []).includes(field);
                             return data.role === 'admin_pengelola' && ['institution', 'nip', 'jurusan', 'prodi'].includes(field);
-                        }).map(([field, label]) => (
-                            <TextInput
+                        }).map(([field, label]) => {
+                            const numeric = ['phone', 'nik_npwp', 'npwp_perusahaan'].includes(field);
+                            const Input = numeric ? NumericInput : TextInput;
+                            return (
+                            <Input
                                 key={field}
                                 label={label}
                                 value={data[field] ?? ''}
-                                onChange={(e) => setData(field, e.target.value)}
-                                error={errors[field]}
+                                onChange={(value) => { setData(field, numeric ? value : value.target.value); clearErrors(field); }}
+                                maxLength={numeric ? (field === 'phone' ? 15 : 16) : undefined}
+                                type={field === 'phone' ? 'tel' : 'text'}
+                                inputMode={['nik_npwp', 'npwp_perusahaan'].includes(field) ? 'numeric' : undefined}
+                                error={(field === 'phone' ? phoneError(data[field] ?? '') : ['nik_npwp', 'npwp_perusahaan'].includes(field) ? nikNpwpError(data[field] ?? '') : '') || errors[field]}
                             />
-                        ))}
+                            );
+                        })}
                         <Switch
                             checked={data.active}
                             onChange={(v) => setData('active', v)}

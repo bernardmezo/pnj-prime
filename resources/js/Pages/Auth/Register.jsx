@@ -1,5 +1,6 @@
 import Checkbox from '@/Components/ui/Checkbox';
 import Select from '@/Components/ui/Select';
+import NumericInput from '@/Components/ui/NumericInput';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -9,6 +10,7 @@ import GoogleAuthButton from '@/Components/GoogleAuthButton';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { CheckCircle2, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
+import { phoneError, nikNpwpError } from '@/lib/contactValidation';
 
 function AuthTabs({ active }) {
     const tabs = [
@@ -102,6 +104,11 @@ export default function Register({ internalRoles = [] }) {
         password_confirmation: '',
         terms: false,
     });
+
+    const changeValidated = (form, field, value) => {
+        form.setData(field, value);
+        form.clearErrors(field);
+    };
 
     const submitExternal = (e) => {
         e.preventDefault();
@@ -226,8 +233,8 @@ export default function Register({ internalRoles = [] }) {
                     </div>
                     <div className="mt-4">
                         <InputLabel htmlFor="int_phone" value="Nomor telepon / WhatsApp" />
-                        <TextInput id="int_phone" type="tel" name="phone" value={intForm.data.phone} className="mt-1 block w-full" autoComplete="tel" onChange={(e) => intForm.setData('phone', e.target.value)} required placeholder="08…" />
-                        <InputError message={intForm.errors.phone} className="mt-2" />
+                        <NumericInput maxLength={15} id="int_phone" type="tel" name="phone" value={intForm.data.phone} className="mt-1 block w-full" autoComplete="tel" onChange={(value) => changeValidated(intForm, 'phone', value)} required placeholder="08…" />
+                        <InputError message={phoneError(intForm.data.phone) || intForm.errors.phone} className="mt-2" />
                     </div>
                     <div className="mt-4">
                         <InputLabel htmlFor="int_password" value="Kata sandi" />
@@ -340,15 +347,17 @@ export default function Register({ internalRoles = [] }) {
                         <>
                             <div className="mt-4">
                                 <InputLabel htmlFor="npwp_perusahaan" value="NPWP Perusahaan" />
-                                <TextInput
+                                <NumericInput
+                                    maxLength={16}
                                     id="npwp_perusahaan"
                                     name="npwp_perusahaan"
                                     value={extForm.data.npwp_perusahaan}
                                     className="mt-1 block w-full"
-                                    onChange={(e) => extForm.setData('npwp_perusahaan', e.target.value)}
-                                    placeholder="12.345.678.9-012.000"
+                                    onChange={(value) => changeValidated(extForm, 'npwp_perusahaan', value)}
+                                    inputMode="numeric"
+                                    placeholder="15–16 digit angka"
                                 />
-                                <InputError message={extForm.errors.npwp_perusahaan} className="mt-2" />
+                                <InputError message={nikNpwpError(extForm.data.npwp_perusahaan) || extForm.errors.npwp_perusahaan} className="mt-2" />
                             </div>
                             <div className="mt-4">
                                 <InputLabel htmlFor="penanggung_jawab" value="Nama Penanggung Jawab" />
@@ -426,8 +435,8 @@ export default function Register({ internalRoles = [] }) {
                     </div>
                     <div className="mt-4">
                         <InputLabel htmlFor="phone" value="Nomor telepon / WhatsApp" />
-                        <TextInput id="phone" type="tel" name="phone" value={extForm.data.phone} className="mt-1 block w-full" autoComplete="tel" onChange={(e) => extForm.setData('phone', e.target.value)} placeholder="08…" />
-                        <InputError message={extForm.errors.phone} className="mt-2" />
+                        <NumericInput maxLength={15} id="phone" type="tel" name="phone" value={extForm.data.phone} className="mt-1 block w-full" autoComplete="tel" onChange={(value) => changeValidated(extForm, 'phone', value)} placeholder="08…" />
+                        <InputError message={phoneError(extForm.data.phone) || extForm.errors.phone} className="mt-2" />
                     </div>
                     <div className="mt-4">
                         <InputLabel htmlFor="password" value="Kata sandi" />
@@ -458,8 +467,8 @@ export default function Register({ internalRoles = [] }) {
                         {extraOpen && (
                             <div className="px-4 pb-4">
                                 <InputLabel htmlFor="nik_npwp" value="NIK/NPWP (opsional)" />
-                                <TextInput id="nik_npwp" name="nik_npwp" value={extForm.data.nik_npwp} className="mt-1 block w-full" onChange={(e) => extForm.setData('nik_npwp', e.target.value)} placeholder="" />
-                                <InputError message={extForm.errors.nik_npwp} className="mt-2" />
+                                <NumericInput maxLength={16} id="nik_npwp" name="nik_npwp" inputMode="numeric" value={extForm.data.nik_npwp} className="mt-1 block w-full" onChange={(value) => changeValidated(extForm, 'nik_npwp', value)} placeholder="" />
+                                <InputError message={nikNpwpError(extForm.data.nik_npwp) || extForm.errors.nik_npwp} className="mt-2" />
                             </div>
                         )}
                     </div>

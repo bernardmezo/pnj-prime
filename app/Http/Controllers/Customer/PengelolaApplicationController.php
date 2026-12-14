@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StorePengelolaApplicationRequest;
 use App\Models\PengelolaApplication;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,14 +29,9 @@ class PengelolaApplicationController extends Controller
     /**
      * Submit an application to become admin_pengelola.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StorePengelolaApplicationRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'unit_name' => 'required|string|max:100',
-            'pic_name' => 'required|string|max:100',
-            'pic_phone' => 'required|string|max:30',
-            'sk_document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
-        ]);
+        $data = $request->validated();
 
         // Check if there is already a pending application
         $hasPending = PengelolaApplication::where('user_id', Auth::id())

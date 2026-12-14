@@ -14,6 +14,8 @@ use App\Models\Product;
 use App\Models\User;
 use App\Notifications\NewPengajuanSubmitted;
 use App\Rules\IndonesianPhone;
+use App\Rules\NikRule;
+use App\Rules\NpwpRule;
 use App\Services\ManualPreorderPayment;
 use App\Services\MidtransService;
 use App\Services\PengajuanWorkflow;
@@ -399,8 +401,8 @@ class PengajuanController extends Controller
             'rental_end' => 'nullable|required_if:tipe,ruangan,alat|date|after:rental_start',
             'renter_data' => 'nullable|array',
             'renter_data.company_name' => 'nullable|string|max:255',
-            'renter_data.npwp' => 'nullable|string|max:30',
-            'renter_data.ktp_number' => 'nullable|string|size:16',
+            'renter_data.npwp' => ['nullable', 'string', new NpwpRule],
+            'renter_data.ktp_number' => ['nullable', 'string', new NikRule],
             'renter_data.contact_person' => 'nullable|string|max:255',
             'renter_data.contact_phone' => ['nullable', 'string', 'max:20', new IndonesianPhone],
         ];

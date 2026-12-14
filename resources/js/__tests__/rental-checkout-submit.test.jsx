@@ -20,9 +20,9 @@ vi.mock('../lib/usePengajuanDraft', () => ({ usePengajuanDraft: () => ({ restore
 beforeEach(() => { globalThis.route = (name) => `/test/${name}`; vi.clearAllMocks(); vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ conflict: false }) }))); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-it('limits the rental contact phone input to 20 characters', () => {
+it('limits the rental contact phone input to 15 digits', () => {
     render(<Create auth={{}} selected={{ product_id: 1, tipe: 'ruangan', name: 'Ruang', satuan: 'per_jam', operational_days: [1], operational_start: '08:00', operational_end: '17:00' }} />);
-    expect(screen.getByLabelText('Nomor Telepon Kontak')).toHaveAttribute('maxLength', '20');
+    expect(screen.getByLabelText('Nomor Telepon Kontak')).toHaveAttribute('maxLength', '15');
 });
 
 it('shows server validation errors returned after submitting a rental', async () => {
@@ -35,5 +35,5 @@ it('shows server validation errors returned after submitting a rental', async ()
     expect(mocks.post).toHaveBeenCalledWith('/test/customer.pengajuan.store', expect.objectContaining({ tipe: 'ruangan', rental_start: '2030-01-07T09:00', rental_end: '2030-01-07T11:00' }), expect.objectContaining({ onError: expect.any(Function) }));
     const options = mocks.post.mock.calls[0][2];
     act(() => options.onError({ 'renter_data.ktp_number': 'Nomor KTP harus 16 karakter.' }));
-    expect(await screen.findByText('Nomor KTP harus 16 karakter.')).toBeInTheDocument();
+    expect((await screen.findAllByText('Nomor KTP harus 16 karakter.')).length).toBeGreaterThan(0);
 });

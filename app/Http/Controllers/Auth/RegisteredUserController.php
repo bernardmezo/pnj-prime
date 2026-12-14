@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\IndonesianPhone;
+use App\Rules\NpwpRule;
 use App\Rules\NumericOnly;
 use App\Rules\StrongPassword;
 use Illuminate\Auth\Events\Registered;
@@ -66,10 +67,10 @@ class RegisteredUserController extends Controller
             'phone' => ['nullable', new IndonesianPhone],
             'institution' => 'nullable|string|max:255',
             'user_type' => 'nullable|string|max:64',
-            'nik_npwp' => ['nullable', 'string', 'max:32', new NumericOnly],
+            'nik_npwp' => ['nullable', 'string', new NpwpRule],
             'terms' => 'required|accepted',
             // Field khusus Industri/Perusahaan
-            'npwp_perusahaan' => ['nullable', 'string', 'max:32', new NumericOnly],
+            'npwp_perusahaan' => ['nullable', 'string', new NpwpRule],
             'penanggung_jawab' => 'nullable|string|max:255',
             'bidang_usaha' => 'nullable|string|max:255',
             // Field khusus Mitra kerja sama

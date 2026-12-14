@@ -77,7 +77,7 @@ export default function PengajuanProdukModal({ open, onClose }) {
                     </Field>
                 </div>
                 <Field label="Dokumen pendukung" error={errors.dokumen}>
-                    <FileDropzone multiple files={docs} onChange={setDocs} hint="Proposal, foto produk, hasil uji. PDF/JPG/PNG." />
+                    <FileDropzone multiple files={docs} onChange={setDocs} hint="Proposal, foto produk, hasil uji. PDF/JPG/PNG, maksimal 5 MB per file." />
                 </Field>
             </form>
         </Modal>

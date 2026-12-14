@@ -7,6 +7,7 @@ import { resolveImageUrl } from '@/Components/Public/CatalogCard';
 import Switch from '@/Components/ui/Switch';
 import { Card, FadeIn, Field, PrimaryButton, inputClass, inputStyleProps } from '@/Components/ui';
 import { renumberOpsi, serializeOpsi, toOpsiRow } from '@/lib/opsi';
+import { priceError } from '@/lib/priceValidation';
 
 function PhotoPreview({ file, src, label, onRemove, onZoom }) {
     const [objectUrl, setObjectUrl] = useState(null);
@@ -100,6 +101,15 @@ export default function LayananForm({ auth, tipe = 'jasa', initial = null, sugge
 
     const isPengelola = auth?.user?.role === 'admin_pengelola';
     const isOwner = Boolean(existing?.owner_id && auth?.user?.id && existing.owner_id === auth.user.id);
+    const [priceSubmitted, setPriceSubmitted] = useState(false);
+    const priceErrors = {
+        price: priceError(data.price, { required: true, max: 10000000000 }),
+        cost_price: priceError(data.cost_price, { max: 10000000000 }),
+    };
+
+    const comparisonCost = isOwner ? data.cost_price : existing?.cost_price;
+    const priceComparisonError = !isPengelola && !priceErrors.price && comparisonCost !== '' && comparisonCost != null && !priceError(comparisonCost, { max: 10000000000 }) && Number(comparisonCost) > Number(data.price)
+        ? 'Harga modal tidak boleh melebihi harga jual.' : '';
 
     const onOpsiChange = (rows) => {
         setOpsi(rows);
@@ -108,6 +118,8 @@ export default function LayananForm({ auth, tipe = 'jasa', initial = null, sugge
 
     const submit = (e) => {
         e.preventDefault();
+        setPriceSubmitted(true);
+        if ((!isPengelola && priceErrors.price) || (isOwner && priceErrors.cost_price) || priceComparisonError) return;
         transform((values) => {
             const payload = { ...values, ...(isEdit ? { _method: 'PATCH' } : {}) };
             if (!payload.category_id) delete payload.category_id;
@@ -149,8 +161,9 @@ export default function LayananForm({ auth, tipe = 'jasa', initial = null, sugge
                         const isCostPrice = f.key === 'cost_price';
                         const isReadonly = f.readonly === 'isOwnerOnly' ? !isOwner : false;
                         const isDisabled = (isPengelola && f.key === 'price') || isReadonly;
+                        const clientError = (!isDisabled && priceErrors[f.key] && (data[f.key] !== '' || priceSubmitted) ? priceErrors[f.key] : '') || (f.key === (isOwner ? 'cost_price' : 'price') ? priceComparisonError : '');
                         return (
-                            <Field key={f.key} className={f.type === 'textarea' || f.type === 'file' || f.key === 'name' ? 'md:col-span-2' : undefined} label={f.label} htmlFor={`layanan-${f.key}`} error={errors[f.key]}>
+                            <Field key={f.key} className={f.type === 'textarea' || f.type === 'file' || f.key === 'name' ? 'md:col-span-2' : undefined} label={f.label} htmlFor={`layanan-${f.key}`} error={clientError || errors[f.key]}>
                                 {f.type === 'textarea' ? (
                                     <textarea id={`layanan-${f.key}`} value={data[f.key]} onChange={(e) => setData(f.key, e.target.value)} rows={3} placeholder={f.ph} disabled={isDisabled} className={inputClass} {...inputStyleProps()} />
                                 ) : f.type === 'select' ? (
@@ -163,7 +176,7 @@ export default function LayananForm({ auth, tipe = 'jasa', initial = null, sugge
                                 ) : f.type === 'file' ? (
                                     <input id={`layanan-${f.key}`} type="file" accept="image/*" onChange={(e) => setData(f.key, e.target.files?.[0] ?? null)} className={inputClass} {...inputStyleProps()} />
                                 ) : (
-                                    <input id={`layanan-${f.key}`} type={f.type} value={data[f.key]} onChange={(e) => setData(f.key, e.target.value)} placeholder={f.ph} disabled={isDisabled} className={inputClass} {...inputStyleProps()} />
+                                    <input id={`layanan-${f.key}`} type={f.type} min={f.key === 'price' || isCostPrice ? 0 : undefined} step={f.key === 'price' || isCostPrice ? 1 : undefined} aria-invalid={Boolean(clientError || errors[f.key])} value={data[f.key]} onChange={(e) => setData(f.key, e.target.value)} placeholder={f.ph} disabled={isDisabled} className={inputClass} {...inputStyleProps()} />
                                 )}
                                 {isPengelola && f.key === 'price' && (
                                     <p className="mt-1 text-xs" style={{ color: 'var(--color-muted)' }}>

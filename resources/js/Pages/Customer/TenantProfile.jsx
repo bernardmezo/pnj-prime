@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import { Building2, FileCheck2, ShieldCheck, Upload } from 'lucide-react';
 import PublicLayout from '@/Layouts/PublicLayout';
+import NumericInput from '@/Components/ui/NumericInput';
 import {
     Card,
     Field,
@@ -68,7 +69,16 @@ export default function TenantProfilePage({ auth, tenant, pdp_consented, pdp_con
 
     const textField = (id, label, extra = {}) => (
         <Field label={label} htmlFor={id} error={errors[id]}>
-            <input
+            {id === 'nik' || id === 'npwp' ? <NumericInput
+                id={id}
+                className={inputClass}
+                value={data[id] ?? ''}
+                onChange={(value) => setData(id, value)}
+                aria-invalid={errors[id] ? 'true' : undefined}
+                disabled={processing}
+                {...inputStyleProps()}
+                {...extra}
+            /> : <input
                 id={id}
                 className={inputClass}
                 value={data[id] ?? ''}
@@ -77,7 +87,7 @@ export default function TenantProfilePage({ auth, tenant, pdp_consented, pdp_con
                 disabled={processing}
                 {...inputStyleProps()}
                 {...extra}
-            />
+            />}
         </Field>
     );
 
@@ -191,7 +201,7 @@ export default function TenantProfilePage({ auth, tenant, pdp_consented, pdp_con
                                             placeholder: 'Nomor Induk Kependudukan',
                                         })}
                                         {textField('npwp', 'NPWP (opsional)', {
-                                            maxLength: 30,
+                                            maxLength: 16,
                                             placeholder: 'Nomor Pokok Wajib Pajak',
                                         })}
                                     </div>

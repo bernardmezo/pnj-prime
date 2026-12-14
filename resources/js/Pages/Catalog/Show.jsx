@@ -202,9 +202,12 @@ export default function CatalogShow({ auth, product, isPreview = false }) {
                         {/* ── Photo Gallery ── */}
                         <div>
                             {/* Big Photo */}
-                            <div 
+                            <button
+                                type="button"
                                 onClick={() => setIsLightboxOpen(true)}
-                                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-card"
+                                disabled={!activePhoto}
+                                aria-label={`Perbesar foto ${product.name}`}
+                                className="group relative block w-full overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] disabled:cursor-default"
                                 title="Klik untuk perbesar foto (Lightbox)"
                             >
                                 <div className="aspect-[4/3] w-full">
@@ -218,7 +221,7 @@ export default function CatalogShow({ auth, product, isPreview = false }) {
                                         <ZoomIn className="w-6 h-6" />
                                     </div>
                                 </div>
-                            </div>
+                            </button>
 
                             {/* Small Photos Line Up Below */}
                             {galleryPhotos.length > 1 && (
@@ -530,6 +533,10 @@ export default function CatalogShow({ auth, product, isPreview = false }) {
             {isLightboxOpen && activePhoto && (
                 <div 
                     id="lightbox-backdrop"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`Foto ${product.name}`}
+                    onKeyDown={(e) => { if (e.key === 'Escape') setIsLightboxOpen(false); }}
                     onClick={() => setIsLightboxOpen(false)}
                     className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
                 >
@@ -537,10 +544,9 @@ export default function CatalogShow({ auth, product, isPreview = false }) {
                         onClick={(e) => e.stopPropagation()}
                         className="relative max-w-4xl max-h-[90vh] flex flex-col items-center"
                     >
-                        <VisualPlaceholder
+                        <img
                             id="lightbox-image"
-                            icon={Building2}
-                            image={activePhoto}
+                            src={activePhoto}
                             alt={`${product.name} foto ${selectedPhotoIndex + 1}`}
                             className="max-h-[80vh] max-w-full rounded-xl shadow-2xl object-contain"
                         />
@@ -578,6 +584,7 @@ export default function CatalogShow({ auth, product, isPreview = false }) {
                         <button
                             id="lightbox-close"
                             type="button"
+                            autoFocus
                             aria-label="Tutup Lightbox"
                             onClick={() => setIsLightboxOpen(false)}
                             className="absolute -top-4 -right-4 bg-white text-[var(--color-ink)] rounded-full w-9 h-9 flex items-center justify-center font-bold shadow-lg hover:bg-[var(--color-surface)] transition"

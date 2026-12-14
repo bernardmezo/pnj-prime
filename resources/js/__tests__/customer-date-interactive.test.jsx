@@ -10,7 +10,7 @@ vi.mock('@inertiajs/react', () => ({
     router: { post: mocks.post, visit: vi.fn() }, usePage: () => ({ props: { errors: {} } }),
     useForm: (initial) => {
         const [data, update] = useState(initial);
-        return { data, setData: (key, value) => update((prev) => typeof key === 'function' ? key(prev) : { ...prev, [key]: value }), patch: (...args) => mocks.patch(...args, data), processing: false, errors: {}, reset: vi.fn() };
+        return { data, setData: (key, value) => update((prev) => typeof key === 'function' ? key(prev) : { ...prev, [key]: value }), post: mocks.post, patch: (...args) => mocks.patch(...args, data), processing: false, errors: {}, reset: vi.fn(), clearErrors: vi.fn(), setError: vi.fn() };
     },
 }));
 vi.mock('../Layouts/PublicLayout', () => ({ default: ({ children }) => <main>{children}</main> }));
@@ -72,6 +72,8 @@ describe('pemilih tanggal Customer', () => {
     });
     it('Create ruangan non-jam mengubah kedua tanggal periode dan memeriksa konflik', async () => {
         create('ruangan', 'per_hari');
+        expect(screen.queryByLabelText('Jam Mulai')).toBeNull();
+        expect(screen.queryByLabelText('Jam Selesai')).toBeNull();
         const date = screen.getByLabelText('Tanggal Pemakaian');
         const start = screen.getByLabelText('Mulai Sewa');
         const end = screen.getByLabelText('Selesai Sewa');
@@ -83,6 +85,8 @@ describe('pemilih tanggal Customer', () => {
         fireEvent.change(screen.getByLabelText('Jam selesai'), { target: { value: '10:00' } });
         expect(end.value).toBe('2030-01-08');
         await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/rental/check-conflict', expect.objectContaining({ body: JSON.stringify({ product_id: 1, rental_start: '2030-01-07T09:00', rental_end: '2030-01-08T10:00' }) })));
+        fireEvent.submit(date.closest('form'));
+        expect(mocks.post).toHaveBeenCalledWith('/test/customer.pengajuan.store', expect.objectContaining({ rental_start: '2030-01-07T09:00', rental_end: '2030-01-08T10:00', jam_mulai: '09:00', jam_selesai: '10:00' }), expect.any(Object));
         fireEvent.change(end, { target: { value: '' } });
         expect(end.value).toBe('');
     });

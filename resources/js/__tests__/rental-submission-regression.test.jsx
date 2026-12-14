@@ -19,14 +19,15 @@ vi.mock('../lib/usePengajuanDraft', () => ({ usePengajuanDraft: () => ({ restore
 globalThis.route = (name) => `/test/${name}`;
 beforeEach(() => { mocks.errors = {}; vi.clearAllMocks(); vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ conflict: false }) }))); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-const selected = { product_id: 1, tipe: 'ruangan', name: 'Aula', satuan: 'per_jam' };
+const selected = { product_id: 1, tipe: 'ruangan', name: 'Aula', satuan: 'per_jam', operational_days: [1], operational_start: '08:00', operational_end: '17:00' };
 it('shows server validation including nested renter errors and keeps entered data', () => {
     mocks.errors = { 'renter_data.ktp_number': 'NIK harus 16 karakter.', rental_start: 'Waktu mulai wajib diisi.' };
     render(<Create auth={{}} selected={selected} />);
     fireEvent.click(screen.getByRole('button', { name: 'Kirim Pengajuan' }));
     act(() => mocks.post.mock.calls.at(-1)[2].onError(mocks.errors));
     fireEvent.change(screen.getByLabelText('Nama Instansi / Perorangan'), { target: { value: 'Test' } });
-    expect(screen.getByText('NIK harus 16 karakter.')).toBeTruthy();
+    expect(screen.getByText('NIK harus 16 karakter.', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText('NIK harus 16 karakter.', { selector: 'li' })).toBeTruthy();
     expect(screen.getAllByText(/Waktu mulai wajib diisi/).length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Nama Instansi / Perorangan').value).toBe('Test');
 });

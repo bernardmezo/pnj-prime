@@ -39,17 +39,50 @@ PNJ PRIME menyediakan satu aplikasi web untuk menampilkan katalog dan mendukung 
 
 ### Fitur Unggulan
 
-| Fitur | Deskripsi | Keunggulan |
-| --- | --- | --- |
-| Katalog dan kurasi | Menampilkan produk fisik, jasa, serta fasilitas sesuai status kurasi dan sasaran pengguna. | Informasi layanan dapat ditelusuri dalam satu tempat. |
-| Pengajuan dan pemesanan | Memfasilitasi pengajuan kebutuhan dan pemantauan statusnya. | Customer dan petugas dapat melihat perkembangan permintaan. |
-| Penjadwalan fasilitas | Memeriksa ketersediaan dan bentrok reservasi. | Constraint PostgreSQL mendukung perlindungan terhadap jadwal yang bertabrakan. |
-| Pembayaran dan invoice | Mendukung invoice, bukti transfer, dan integrasi Midtrans pada alur yang tersedia. | Rincian transaksi dan status pembayaran terdokumentasi. |
-| Verifikasi dan persetujuan | Menyediakan antrean pengajuan, katalog, pembayaran, dan akun pengelola sesuai peran. | Pemeriksaan mengikuti kewenangan pengguna. |
-| Pengiriman | Menggunakan integrasi RajaOngkir pada alur yang dikonfigurasi. | Mendukung perhitungan layanan pengiriman yang tersedia. |
-| Dashboard dan laporan | Menyajikan pemantauan dan laporan sesuai hak akses. | Informasi operasional tersedia bagi pihak yang berwenang. |
+| Fitur | Deskripsi |
+| --- | --- |
+| Autentikasi & keamanan | Login lokal dan OTP melalui email. |
+| Kontrol akses | Pembatasan berdasarkan role, fitur, dan permission. |
+| Katalog terintegrasi | Produk, jasa, dan fasilitas dalam satu katalog. |
+| Pengajuan & verifikasi | Customer mengajukan kebutuhan dan Admin RTPU melakukan verifikasi. |
+| Pembayaran fleksibel | Midtrans dan transfer manual sesuai alur transaksi. |
+| Notifikasi | Notifikasi in-app dan email. |
+| Konflik jadwal sewa | Pemeriksaan benturan jadwal reservasi fasilitas. |
+| Pickup/pengambilan | Proses pengambilan dengan foto. |
+| Laporan & monitoring | Pemantauan dan laporan untuk Direktur sesuai hak akses. |
+| Manajemen data master | Pengelolaan data master sesuai kewenangan. |
+| Verifikasi akun pengelola | Pemeriksaan akun pengelola oleh pihak berwenang. |
+| Kelola pengguna | Pengelolaan pengguna oleh Super Admin. |
+| API v1 | Autentikasi, katalog, dan pengajuan melalui API. |
 
 Ketersediaan integrasi eksternal bergantung pada konfigurasi dan layanan penyedia; data simulasi bukan bukti transaksi nyata.
+
+### Integrasi Eksternal
+
+| Integrasi | Status berdasarkan audit |
+| --- | --- |
+| Midtrans (pembayaran) | Terimplementasi; aktivasi bergantung pada konfigurasi. |
+| RajaOngkir (ongkir JNE) | Terimplementasi; aktivasi bergantung pada konfigurasi. |
+| Google OAuth | Bersyarat pada konfigurasi. |
+| SSO PNJ | Belum aktif. |
+| Email (Laravel Notification) | Terimplementasi; pengiriman bergantung pada konfigurasi. |
+| Excel (PhpSpreadsheet) | Terimplementasi. |
+| Puppeteer | Tercantum sebagai dependensi; penggunaan operasional belum diverifikasi. |
+
+Status implementasi tidak membuktikan bahwa layanan aktif atau telah diuji pada lingkungan produksi.
+
+### Rencana Pengembangan
+
+| Prioritas | Fitur |
+| --- | --- |
+| Tinggi | Pemeriksaan keunikan NIK/NPWP. |
+| Tinggi | Antrean verifikasi prioritas. |
+| Sedang | Detail permohonan pengelola. |
+| Sedang | Riwayat status. |
+| Sedang | Kalender jadwal. |
+| Rendah | Ulasan & evaluasi layanan. |
+
+Rencana ini tidak memerlukan API berbayar baru; rincian dan cakupan pengembangannya perlu ditetapkan.
 
 ## Tim pengembang
 

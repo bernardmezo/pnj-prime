@@ -356,7 +356,6 @@ export default function VerifikasiLayanan({ auth, antrean = [], selected = null,
                                                 approvalData.shipping_service = invoiceForm.data.shipping_service;
                                             }
                                             router.patch(route('rtpu.verify.layanan.approve', sel.id), approvalData, {
-                                                onSuccess: () => router.visit(route('rtpu.verify.layanan')),
                                                 onError: (errors) => { invoiceForm.setError(errors); setProcessing(false); },
                                                 onFinish: () => setProcessing(false),
                                             });
@@ -365,7 +364,6 @@ export default function VerifikasiLayanan({ auth, antrean = [], selected = null,
                                         onReject={(catatan) => {
                                             setProcessing(true);
                                             router.patch(route('rtpu.verify.layanan.reject', sel.id), { catatan }, {
-                                                onSuccess: () => router.visit(route('rtpu.verify.layanan')),
                                                 onFinish: () => setProcessing(false),
                                             });
                                             return null;

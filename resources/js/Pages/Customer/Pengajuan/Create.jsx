@@ -200,6 +200,15 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
     const opsiOptions = current?.opsi ?? [];
     const hourlyRental = tipe === 'ruangan' && current?.satuan === 'per_jam';
     const [rentalHours, setRentalHours] = useState('');
+    const toMinutes = (time) => {
+        const match = /^(\d{2}):(\d{2})/.exec(time ?? '');
+        return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+    };
+    const openingMinutes = toMinutes(current?.operational_start);
+    const closingMinutes = toMinutes(current?.operational_end);
+    const startMinutes = toMinutes(data.jam_mulai);
+    const availableHours = openingMinutes !== null && closingMinutes !== null && startMinutes !== null && startMinutes >= openingMinutes
+        ? Math.max(0, Math.floor((closingMinutes - startMinutes) / 60)) : 0;
     const updateHourlySchedule = (date, start, hours) => {
         const minutes = start ? Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5)) + Number(hours) * 60 : 0;
         const end = date && start && Number.isInteger(Number(hours)) && Number(hours) > 0 && minutes < 1440
@@ -240,8 +249,8 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
         selection: {
             jumlah: data.jumlah,
             peserta: data.peserta,
-            jam_mulai: data.jam_mulai,
-            jam_selesai: data.jam_selesai,
+            jam_mulai: tipe === 'ruangan' ? data.rental_start.slice(11, 16) : data.jam_mulai,
+            jam_selesai: tipe === 'ruangan' ? data.rental_end.slice(11, 16) : data.jam_selesai,
             ...(tipe === 'ruangan' ? { rental_start: data.rental_start, rental_end: data.rental_end } : {}),
         },
         opsi: opsiPayload,
@@ -304,7 +313,7 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
         clearErrors();
         router.post(
             route('customer.pengajuan.store'),
-            { ...data, dokumen: docs, opsi: opsiPayload },
+            { ...data, ...(tipe === 'ruangan' ? { jam_mulai: data.rental_start.slice(11, 16), jam_selesai: data.rental_end.slice(11, 16) } : {}), dokumen: docs, opsi: opsiPayload },
             {
                 onStart: () => setProcessing(true),
                 onFinish: () => setProcessing(false),
@@ -788,31 +797,26 @@ export default function PengajuanCreate({ auth, layanan = [], selected = {}, clo
                                             />
                                         </Field>
                                     </div>
-                                    <div className="grid gap-4 sm:grid-cols-2">
+                                    {hourlyRental && <div className="grid gap-4 sm:grid-cols-2">
                                         <Field label="Jam Mulai" error={errors.jam_mulai} htmlFor="f-mulai">
                                             <input
                                                 id="f-mulai"
                                                 type="time"
+                                                min={current?.operational_start}
+                                                max={current?.operational_end}
                                                 value={data.jam_mulai}
-                                                onChange={(e) => hourlyRental ? updateHourlySchedule(data.tanggal, e.target.value, rentalHours) : setData('jam_mulai', e.target.value)}
+                                                onChange={(e) => updateHourlySchedule(data.tanggal, e.target.value, '')}
                                                 className={inputBaseClass}
                                             />
                                         </Field>
-                                        {hourlyRental ? (
-                                            <Field label="Durasi sewa (jam)" htmlFor="f-duration">
-                                                <input id="f-duration" type="number" min="1" step="1" value={rentalHours}
-                                                    onChange={(e) => updateHourlySchedule(data.tanggal, data.jam_mulai, e.target.value)} className={inputBaseClass} />
-                                            </Field>
-                                        ) : <Field label="Jam Selesai" error={errors.jam_selesai} htmlFor="f-jam_selesai">
-                                            <input
-                                                id="f-jam_selesai"
-                                                type="time"
-                                                value={data.jam_selesai}
-                                                onChange={(e) => setData('jam_selesai', e.target.value)}
-                                                className={inputBaseClass}
-                                            />
-                                        </Field>}
-                                    </div>
+                                        <Field label="Durasi sewa (jam)" htmlFor="f-duration">
+                                            <select id="f-duration" value={rentalHours} disabled={!availableHours}
+                                                onChange={(e) => updateHourlySchedule(data.tanggal, data.jam_mulai, e.target.value)} className={inputBaseClass}>
+                                                <option value="">Pilih durasi</option>
+                                                {Array.from({ length: availableHours }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1} jam</option>)}
+                                            </select>
+                                        </Field>
+                                    </div>}
                                     {hourlyRental && <p className="text-sm text-[var(--color-muted)]">Jam selesai: {data.jam_selesai || '—'} {rentalHours && !data.jam_selesai ? '(durasi melewati hari atau belum valid)' : ''}</p>}
                                     <Field label="Acara / Kegiatan" error={errors.keperluan} htmlFor="f-keperluan">
                                         <textarea

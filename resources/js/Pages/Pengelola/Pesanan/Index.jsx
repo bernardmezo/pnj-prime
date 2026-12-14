@@ -210,7 +210,7 @@ export default function PesananProduk({ pesanan = [], pesananRoute = 'pengelola.
                                     </label>
                                 </div>
                             )}
-                            {['Lunas', 'Diproses', 'Dijadwalkan', 'Dikerjakan'].includes(selected.status) && selected.jasa.auto_start && selected.jasa.jadwal_mulai_label && (
+                            {['Lunas', 'Diproses', 'Dijadwalkan', 'Dikerjakan'].includes(selected.status) && selected.jasa.auto_start && selected.jasa.jadwal_mulai_label && !selected.jasa.jadwal_selesai && (
                                 <div>
                                     <label className="block">Perkiraan selesai
                                         <input type="datetime-local" value={jadwalSelesai} onChange={(e) => setJadwalSelesai(e.target.value)} className="mt-1 block w-full rounded-lg border p-2" />

@@ -60,7 +60,9 @@ export default function PengajuanShow({ auth, item }) {
 
     const typeLabel = p.type === 'jasa' ? 'Jasa' : p.type === 'ruangan' ? 'Ruangan' : 'Produk';
     const isRental = ['ruangan', 'alat'].includes(p.type);
+    const isAutoJasa = Boolean(p.jasa?.auto_start);
     const statusHint = (status) => {
+        if (isAutoJasa && status === 'Lunas') return 'Pembayaran telah diterima. Pesanan jasa akan segera diproses.';
         if (!isRental) return STATUS_HINT[status];
         return {
             Lunas: 'Pembayaran telah diterima. Jadwal sewa terkonfirmasi; masa sewa dimulai otomatis saat jadwal mulai.',
@@ -70,11 +72,11 @@ export default function PengajuanShow({ auth, item }) {
     };
     const isPickup = /ambil/i.test(p.metode_pengambilan || '');
     const isShipment = Boolean(p.shipment);
-    const flow = ['Diajukan', 'Menunggu Pembayaran', ...(p.status === 'Menunggu Verifikasi Pembayaran' || (p.history ?? []).some((h) => h.status === 'Menunggu Verifikasi Pembayaran') ? ['Menunggu Verifikasi Pembayaran'] : []), 'Lunas', ...(isRental ? ['Berjalan'] : ['Diproses']), 'Selesai'];
-    if (isPickup) flow.splice(flow.indexOf('Selesai'), 0, 'Siap Diambil');
-    if (isShipment) flow.splice(flow.indexOf('Selesai'), 0, 'Dikirim');
+    const flow = ['Diajukan', 'Menunggu Pembayaran', ...(p.status === 'Menunggu Verifikasi Pembayaran' || (p.history ?? []).some((h) => h.status === 'Menunggu Verifikasi Pembayaran') ? ['Menunggu Verifikasi Pembayaran'] : []), 'Lunas', ...(isRental ? ['Berjalan'] : !isAutoJasa || p.status === 'Diproses' ? ['Diproses'] : []), 'Selesai'];
+    if (isPickup && !isAutoJasa) flow.splice(flow.indexOf('Selesai'), 0, 'Siap Diambil');
+    if (isShipment && !isAutoJasa) flow.splice(flow.indexOf('Selesai'), 0, 'Dikirim');
     const isJasa = Boolean(p.jasa);
-    if (isJasa) flow.splice(flow.indexOf('Selesai'), 0, 'Dijadwalkan', 'Dikerjakan', 'Hasil Diunggah');
+    if (isJasa) flow.splice(flow.indexOf('Selesai'), 0, ...(!isAutoJasa || p.status === 'Dijadwalkan' ? ['Dijadwalkan'] : []), 'Dikerjakan', 'Hasil Diunggah');
     const currentStatus = p.status === 'Diproses' && p.pickup?.ready ? 'Siap Diambil' : p.status;
     const flowIdx = flow.indexOf(currentStatus);
     const jasaStepLabel = { Dijadwalkan: 'Jadwal pengerjaan', Dikerjakan: 'Sedang dikerjakan', 'Hasil Diunggah': 'Hasil diunggah' };

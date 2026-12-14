@@ -29,6 +29,10 @@ class JasaFulfillment
             if (! in_array($p->status, ['Lunas', 'Diproses', 'Dijadwalkan', 'Dikerjakan'], true) || ! $p->jadwal_mulai || $p->reschedule_required) {
                 throw ValidationException::withMessages(['status' => 'Jadwal pesanan belum siap. Muat ulang halaman.']);
             }
+            // The caller holds the pengajuan row lock until this transaction commits.
+            if ($p->jadwal_selesai !== null) {
+                throw ValidationException::withMessages(['jadwal_selesai' => 'Perkiraan selesai sudah disimpan dan tidak dapat diubah.']);
+            }
             $data = $request->validate(['jadwal_selesai' => ['required', 'date', 'after_or_equal:'.$p->jadwal_mulai->format('Y-m-d H:i:s')]]);
             $p->jadwal_selesai = $data['jadwal_selesai'];
             $p->save();

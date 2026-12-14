@@ -86,6 +86,22 @@ class JasaWorkflowTest extends TestCase
         $this->assertSame($estimate, $p->fresh()->jadwal_selesai->format('Y-m-d H:i:s'));
     }
 
+    public function test_auto_start_estimate_cannot_be_replaced_before_or_after_start(): void
+    {
+        $p = $this->makeOrder();
+        $p->forceFill(['jasa_auto_start' => true, 'jadwal_mulai' => now()->addDay()])->save();
+        $first = now()->addDays(3)->format('Y-m-d H:i:s');
+        $submit = fn ($date) => $this->actingAs($this->pengelola)->patch(route('pengelola.pesanan.update', $p), [
+            'status' => 'Perkiraan Selesai', 'jadwal_selesai' => $date,
+        ]);
+
+        $submit($first)->assertRedirect()->assertSessionHasNoErrors();
+        $submit(now()->addDays(4)->format('Y-m-d H:i:s'))->assertSessionHasErrors('jadwal_selesai');
+        $p->update(['status' => 'Dikerjakan']);
+        $submit(now()->addDays(5)->format('Y-m-d H:i:s'))->assertSessionHasErrors('jadwal_selesai');
+        $this->assertSame($first, $p->fresh()->jadwal_selesai->format('Y-m-d H:i:s'));
+    }
+
     public function test_rtpu_owner_can_set_estimate_before_start(): void
     {
         $this->jasa->update(['owner_id' => $this->admin_rtpu->id]);

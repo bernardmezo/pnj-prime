@@ -100,7 +100,7 @@ export default function LayananForm({ auth, tipe = 'jasa', initial = null, sugge
     });
 
     const isPengelola = auth?.user?.role === 'admin_pengelola';
-    const isOwner = Boolean(existing?.owner_id && auth?.user?.id && existing.owner_id === auth.user.id);
+    const isOwner = !isEdit || Boolean(existing?.owner_id && auth?.user?.id && existing.owner_id === auth.user.id);
     const [priceSubmitted, setPriceSubmitted] = useState(false);
     const priceErrors = {
         price: priceError(data.price, { required: true, max: 10000000000 }),
@@ -175,8 +175,13 @@ export default function LayananForm({ auth, tipe = 'jasa', initial = null, sugge
                                     </select>
                                 ) : f.type === 'file' ? (
                                     <input id={`layanan-${f.key}`} type="file" accept="image/*" onChange={(e) => setData(f.key, e.target.files?.[0] ?? null)} className={inputClass} {...inputStyleProps()} />
+                                ) : f.key === 'price' || isCostPrice ? (
+                                    <div className="relative">
+                                        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-muted">Rp</span>
+                                        <input id={`layanan-${f.key}`} type="text" inputMode="numeric" aria-invalid={Boolean(clientError || errors[f.key])} value={String(data[f.key] ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')} onChange={(e) => setData(f.key, e.target.value.replace(/\D/g, ''))} placeholder={f.ph} disabled={isDisabled} className={`${inputClass} !pl-12`} {...inputStyleProps()} />
+                                    </div>
                                 ) : (
-                                    <input id={`layanan-${f.key}`} type={f.type} min={f.key === 'price' || isCostPrice ? 0 : undefined} step={f.key === 'price' || isCostPrice ? 1 : undefined} aria-invalid={Boolean(clientError || errors[f.key])} value={data[f.key]} onChange={(e) => setData(f.key, e.target.value)} placeholder={f.ph} disabled={isDisabled} className={inputClass} {...inputStyleProps()} />
+                                    <input id={`layanan-${f.key}`} type={f.type} aria-invalid={Boolean(clientError || errors[f.key])} value={data[f.key]} onChange={(e) => setData(f.key, e.target.value)} placeholder={f.ph} disabled={isDisabled} className={inputClass} {...inputStyleProps()} />
                                 )}
                                 {isPengelola && f.key === 'price' && (
                                     <p className="mt-1 text-xs" style={{ color: 'var(--color-muted)' }}>

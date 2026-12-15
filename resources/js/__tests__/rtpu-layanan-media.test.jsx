@@ -18,6 +18,38 @@ vi.mock('../Components/OpsiEditor', () => ({ default: ({ onChange }) => <button 
 globalThis.route = (name) => name;
 
 describe('media form RTPU', () => {
+    it.each(['produk', 'jasa', 'ruangan'])('allows a creator to enter and validate cost price for %s', (tipe) => {
+        submitted.payload = null;
+        render(<Form tipe={tipe} auth={{ user: { id: 1, role: 'admin_rtpu' } }} />);
+        const cost = screen.getByLabelText('Harga Modal (Rp)');
+        expect(cost.disabled).toBe(false);
+        fireEvent.change(screen.getByLabelText({ produk: 'Harga (Rp)', jasa: 'Tarif dasar (Rp)', ruangan: 'Tarif (Rp)' }[tipe]), { target: { value: '100' } });
+        fireEvent.change(cost, { target: { value: '101' } });
+        fireEvent.click(screen.getByText('Tambah Layanan'));
+        expect(submitted.payload).toBeNull();
+        fireEvent.change(cost, { target: { value: '80' } });
+        fireEvent.click(screen.getByText('Tambah Layanan'));
+        expect(submitted.payload.cost_price).toBe('80');
+    });
+
+    it('formats rupiah prices while submitting integer digits', () => {
+        submitted.payload = null;
+        render(<Form tipe="produk" auth={{ user: { id: 1, role: 'admin_rtpu' } }} />);
+        const price = screen.getByLabelText('Harga (Rp)');
+        const cost = screen.getByLabelText('Harga Modal (Rp)');
+        fireEvent.change(price, { target: { value: '2500000' } });
+        fireEvent.change(cost, { target: { value: '1200000' } });
+        expect(price.value).toBe('2.500.000');
+        expect(cost.value).toBe('1.200.000');
+        fireEvent.click(screen.getByText('Tambah Layanan'));
+        expect(submitted.payload.price).toBe('2500000');
+        expect(submitted.payload.cost_price).toBe('1200000');
+    });
+
+    it('keeps another owner’s cost price disabled on edit', () => {
+        render(<Form tipe="produk" auth={{ user: { id: 1, role: 'admin_rtpu' } }} initial={{ id: 7, owner_id: 2, cost_price: 80 }} />);
+        expect(screen.getByLabelText('Harga Modal (Rp)').disabled).toBe(true);
+    });
     it('presents the reference upload prompts and places the complete description after video', () => {
         render(<Form tipe="produk" auth={{ user: { role: 'admin_rtpu' } }} />);
         expect(screen.getByText('Klik untuk pilih foto utama')).toBeTruthy();

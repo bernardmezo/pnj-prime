@@ -128,6 +128,10 @@ Pembagian peran berikut mengacu pada SDPLN proyek:
 
 Screenshot merupakan dokumentasi tampilan; kesesuaiannya dengan versi aplikasi yang sedang dijalankan perlu diperiksa kembali.
 
+### Video Demo
+
+📹 **[Demo PNJ PRIME](https://youtu.be/dFBPmj64Zck?si=JCyRYGXxXFUNnAI1)**
+
 ## Teknologi dan arsitektur
 
 | Komponen | Teknologi |

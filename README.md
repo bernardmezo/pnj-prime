@@ -272,6 +272,99 @@ public function me(Request $request): JsonResponse
 - `EnsureFitur` (`fitur:`) menolak fitur yang secara eksplisit dinonaktifkan, termasuk untuk Super Admin. Jika baris fitur tidak ditemukan, implementasi saat ini mengizinkan permintaan lewat; middleware ini bukan pengganti autentikasi atau permission.
 - Policy menangani izin tingkat objek, seperti kepemilikan atau cakupan data. Middleware yang berlaku berbeda menurut route; lihat `routes/web.php`, `routes/api.php`, dan `bootstrap/app.php`.
 
+## Pedoman Kode
+
+### PHP (Laravel 13, PHP 8.4)
+
+| Aturan | Contoh / Perintah |
+| --- | --- |
+| **Strict types** | `declare(strict_types=1);` tiap file |
+| **Return types** | Wajib semua fungsi/metode |
+| **Constructor promotion** | `public function __construct(private Service $service) {}` |
+| **Blok kontrol** | `if (...) { }` selalu pakai kurung kurawal |
+| **PHPDoc array shape** | `/** @param array{id: int, name: string} $data */` |
+| **Enum** | Backed enum `app/Enums/`, key TitleCase: `PengajuanStatus::Pending` |
+| **Format** | `vendor/bin/pint --dirty --format agent` |
+| **Static analysis** | `vendor/bin/phpstan analyse` (Level 1) |
+
+### Konvensi Penamaan
+
+| Konteks | Konvensi | Contoh |
+| --- | --- | --- |
+| **PHP: Model `$fillable` / DB kolom** | `snake_case` | `is_active`, `ktp_number`, `email_verified_at`, `tax_rate` |
+| **PHP: Enum backed values** | `snake_case` (key `TitleCase`) | `PengajuanStatus::MenungguVerifikasi` |
+| **PHP: Variabel / method / property** | `camelCase` | `$fillable`, `casts()`, `normalizeRole()` |
+| **PHP: Class / Interface** | `PascalCase` | `User`, `PengajuanWorkflow`, `TaxService` |
+| **PHP: Konstanta** | `SCREAMING_SNAKE_CASE` | `ROLES`, `ROLE_KEYS`, `MENUS` |
+| **JS/React: Variabel / fungsi / props** | `camelCase` | `filterMenuByFitur`, `activeKeys`, `roleLabel` |
+| **JS/React: Component file** | `PascalCase` | `DashboardLayout.jsx`, `Button.jsx` |
+| **JS/React: Config object keys** | `camelCase` | `{ key: 'dashboard', label: 'Dashboard' }` |
+| **Route / page key** | `dot.notation` | `rtpu.dashboard`, `pengelola.produk.index` |
+| **DB: Tabel** | `snake_case` plural | `users`, `product_categories`, `room_bookings` |
+| **DB: Kolom** | `snake_case` | `shipping_fee`, `payment_track`, `unit_price` |
+
+### Arsitektur Backend (Wajib)
+
+```
+Route → Middleware (auth·role·fitur·permission)
+      → Controller (<60 baris) → FormRequest → Policy → Service → Model
+```
+
+| Komponen | Aturan | Lokasi |
+| --- | --- | --- |
+| Controller | Hanya delegasikan, tanpa logika bisnis | `app/Http/Controllers/` |
+| Validasi | FormRequest | `app/Http/Requests/` |
+| Otorisasi objek | Policy | `app/Policies/` |
+| Logika bisnis | Service | `app/Services/` |
+| Respons API | Eloquent API Resource | `app/Http/Resources/Api/V1/` |
+| Exception | Terpusat, no try/catch di controller | `bootstrap/app.php` |
+
+### Keuangan & Konkuren (Kritis)
+
+| Aturan | Implementasi |
+| --- | --- |
+| **Uang** | `unsignedBigInteger` (integer Rupiah), no float/decimal |
+| **Snapshot** | Simpan `tax_rate`, `shipping_fee`, `payment_track`, `unit_price` di order/invoice |
+| **Transaksi** | `DB::transaction()` bungkus multi-step state change |
+| **Audit** | `AuditLogger` dalam transaksi yg sama |
+| **Stok** | `UPDATE ... WHERE stock >= qty` (atomic, no read-modify-write) |
+| **Booking** | `btree_gist` exclusion constraint; catch `SQLSTATE 23P01` → validasi ID |
+
+### Frontend (Inertia v2 + React 18 + Tailwind v3)
+
+| Area | Standar |
+| --- | --- |
+| **Primitif UI** | `resources/js/Components/ui/` (Button, Card, Badge, Table, Modal, Tabs) |
+| **Design token** | `DESIGN.md`, `tailwind.config.js`, `resources/css/app.css` — variabel CSS semantik only |
+| **Pola** | Ziggy `route()`, Inertia `useForm`/`router`, shared props (`auth`, `flash`, `active_fitur`) |
+| **Helper** | `resources/js/lib/` (`money.js`, `statuses.js`, `roles.js`, `sso.js`) |
+| **Lokalisasi** | Indonesia di UI & `lang/id/` via `__()` |
+
+### Database & Migrasi
+
+- **PostgreSQL only** — no SQLite/MySQL branch
+- **Forward-only** — jangan edit migrasi applied
+- **PK/FK**: `bigint` (`$table->id()` / `foreignId()`), no `uuid` FK → `bigint`
+- **Draft migrasi** (`2026_10_13_*`) blokir `migrate:fresh` → arsipkan ke `draft_schema/`
+- **Search**: `ILIKE` atau `whereLike(..., caseSensitive: false)`
+
+### Keamanan
+
+| Layer | Implementasi |
+| --- | --- |
+| **1. Auth** | `auth` middleware |
+| **2. RBAC** | `role:` / `fitur:` / `permission:` middleware (`EnsureRole`, `EnsureFitur`, `EnsurePermission`) |
+| **3. Policy** | Object-level (ownership/unit scope), `User::canDo()` — Super Admin bypass |
+| **File privat** | Disk `local` (`storage/app/private`), `'serve' => false`, akses via `berkas.show` |
+| **PII** | Jangan ekspos `ktp_number`, `npwp_number`, `nik_npwp`, phone di API/export; cast `encrypted` |
+| **Secrets** | No log OTP/token/OAuth; `dontFlash` di `bootstrap/app.php` |
+
+### Gerbang Verifikasi (Pre-commit)
+
+```bash
+vendor/bin/pint --dirty --format agent && vendor/bin/phpstan analyse && php artisan test --compact && npx vitest run && npm run build
+```
+
 ## Instalasi
 
 ### Prasyarat
